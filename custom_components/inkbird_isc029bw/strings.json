@@ -1,0 +1,164 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "bluetooth_confirm": {
+        "title": "Inkbird ISC-029BW found",
+        "description": "An Inkbird ISC-029BW was found over Bluetooth. Continue to choose how Home Assistant connects to it."
+      },
+      "user": {
+        "title": "Inkbird ISC-029BW",
+        "description": "How should Home Assistant connect to the controller? Bluetooth is used automatically whenever it is in range; Wi-Fi keeps it reachable everywhere on your network.",
+        "menu_options": {
+          "cloud": "Wi-Fi, find it automatically (Tuya account, recommended)",
+          "manual": "Wi-Fi, enter IP address, device ID and local key",
+          "bluetooth_only": "Bluetooth only"
+        }
+      },
+      "cloud": {
+        "title": "Tuya IoT project",
+        "description": "Pair the controller in the Smart Life or Tuya Smart app, link that app account to a free Tuya IoT cloud project and enter its keys here (see the README). They are used once to read the local key and are not stored.",
+        "data": {
+          "tuya_region": "Data center",
+          "tuya_access_id": "Access ID / Client ID",
+          "tuya_access_secret": "Access Secret / Client Secret"
+        }
+      },
+      "pick": {
+        "title": "Choose your controller",
+        "data": {
+          "device_id": "Controller"
+        }
+      },
+      "manual": {
+        "title": "Wi-Fi connection",
+        "description": "The controller was not found automatically on your network. Enter its IP address (see your router) and check the device ID and local key.",
+        "data": {
+          "host": "IP address",
+          "device_id": "Device ID",
+          "local_key": "Local key",
+          "protocol_version": "Tuya protocol version"
+        }
+      },
+      "alerts": {
+        "title": "Alerts",
+        "description": "Choose where cook alerts go. Mobile apps get critical alerts when a probe is done (iPhone: also in silent mode). The Live Activity shows all probes on the lock screen of one phone.",
+        "data": {
+          "notify_targets": "Send alerts to",
+          "live_activity_target": "Live Activity / Live Update on",
+          "repeat_done_alert": "Repeat the 'probe done' alert until acknowledged (3× every 3 s, then 30 s pause)"
+        }
+      }
+    },
+    "error": {
+      "cloud_auth": "The Tuya cloud refused these keys or the data center is wrong.",
+      "no_devices": "No ISC-029BW found in this Tuya project. Is your app account linked to the project?",
+      "cannot_connect": "Cannot connect. Check the IP address and that the controller is powered on.",
+      "invalid_auth": "Wrong local key or protocol version.",
+      "unknown": "Unexpected error, see the log."
+    },
+    "abort": {
+      "already_configured": "This controller is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Inkbird ISC-029BW",
+        "menu_options": {
+          "alerts": "Alert targets",
+          "thresholds": "Alert thresholds",
+          "presets": "Cook presets"
+        }
+      },
+      "alerts": {
+        "title": "Alerts",
+        "data": {
+          "notify_targets": "Send alerts to",
+          "live_activity_target": "Live Activity / Live Update on",
+          "repeat_done_alert": "Repeat the 'probe done' alert until acknowledged (3× every 3 s, then 30 s pause)"
+        }
+      },
+      "thresholds": {
+        "title": "Alert thresholds",
+        "data": {
+          "near_done_offset": "'Almost done' alert this many degrees before the target",
+          "pit_deviation": "Alert when the pit is this far off target",
+          "pit_deviation_minutes": "... for at least",
+          "offline_minutes": "Alert when the controller is offline for"
+        }
+      },
+      "presets": {
+        "title": "Cook presets",
+        "description": "One preset per line as **Name: pit / core** in °C, for example `Brisket done: 130 / 95`.",
+        "data": {
+          "presets": "Presets"
+        }
+      }
+    },
+    "error": {
+      "no_presets": "No valid line found. Use the format Name: pit / core."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "pit": {
+        "name": "Pit"
+      },
+      "probe": {
+        "name": "Probe {number}"
+      },
+      "pit_target": {
+        "name": "Pit target"
+      },
+      "fan_speed": {
+        "name": "Fan speed"
+      },
+      "source": {
+        "name": "Connection",
+        "state": {
+          "bluetooth": "Bluetooth",
+          "wifi": "Wi-Fi",
+          "offline": "Offline"
+        }
+      },
+      "raw": {
+        "name": "Raw data"
+      },
+      "probe_battery": {
+        "name": "Probe {number} battery"
+      }
+    },
+    "binary_sensor": {
+      "online": {
+        "name": "Online"
+      }
+    },
+    "switch": {
+      "regulation": {
+        "name": "Regulation"
+      },
+      "alerts": {
+        "name": "Alerts"
+      }
+    },
+    "number": {
+      "pit_target_set": {
+        "name": "Set pit target"
+      },
+      "probe_target": {
+        "name": "Probe {number} target"
+      }
+    },
+    "select": {
+      "preset": {
+        "name": "Preset"
+      }
+    },
+    "button": {
+      "stop_alarm": {
+        "name": "Stop alarm"
+      }
+    }
+  }
+}

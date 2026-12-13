@@ -1,0 +1,90 @@
+"""Numbers: pit target (written to the controller) and per-probe core targets."""
+
+from __future__ import annotations
+
+from homeassistant.components.number import (
+    NumberDeviceClass,
+    NumberEntity,
+    NumberMode,
+    RestoreNumber,
+)
+from homeassistant.const import UnitOfTemperature
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+from . import InkbirdConfigEntry, InkbirdRuntime
+from .const import MEAT_PROBES
+from .entity import InkbirdEntity
+from .protocol import c_to_f10
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: InkbirdConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    rt = entry.runtime_data
+    entities: list[NumberEntity] = [PitTargetNumber(rt)]
+    entities += [ProbeTargetNumber(rt, i) for i in range(MEAT_PROBES)]
+    async_add_entities(entities)
+
+
+class PitTargetNumber(InkbirdEntity, NumberEntity):
+    """Pit target on the controller (°C, like its display)."""
+
+    _attr_translation_key = "pit_target_set"
+    _attr_device_class = NumberDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_native_min_value = 40
+    _attr_native_max_value = 300
+    _attr_native_step = 1
+    _attr_mode = NumberMode.BOX
+    _attr_icon = "mdi:target"
+
+    def __init__(self, rt: InkbirdRuntime) -> None:
+        super().__init__(rt, "pit_target_set")
+
+    @property
+    def native_value(self) -> float | None:
+        c = self.coordinator.data.grill_target_c
+        return None if c is None else round(c)
+
+    async def async_set_native_value(self, value: float) -> None:
+        await self.coordinator.async_write_settings(grill_target_f10=c_to_f10(value))
+
+
+class ProbeTargetNumber(InkbirdEntity, RestoreNumber):
+    """Core temperature target for a meat probe (kept in Home Assistant)."""
+
+    _attr_translation_key = "probe_target"
+    _attr_device_class = NumberDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_native_min_value = 30
+    _attr_native_max_value = 100
+    _attr_native_step = 1
+    _attr_mode = NumberMode.BOX
+    _attr_icon = "mdi:target"
+
+    def __init__(self, rt: InkbirdRuntime, index: int) -> None:
+        super().__init__(rt, f"probe_{index + 1}_target")
+        self._index = index
+        self._attr_translation_placeholders = {"number": str(index + 1)}
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if (last := await self.async_get_last_number_data()) is not None:
+            self.runtime.probe_targets[self._index] = last.native_value
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def native_value(self) -> float | None:
+        return self.runtime.probe_targets[self._index]
+
+    async def async_set_native_value(self, value: float) -> None:
+        self.runtime.probe_targets[self._index] = value
+        self.async_write_ha_state()
+        # let the alert manager re-evaluate right away
+        self.coordinator.async_update_listeners()

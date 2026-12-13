@@ -1,0 +1,133 @@
+# Example BBQ dashboard for the Inkbird ISC-029BW integration.
+# Settings → Dashboards → Add dashboard → "New dashboard from scratch",
+# open it, pencil → ⋮ → Raw configuration editor, paste this.
+# Entity IDs assume the device is named "Inkbird ISC-029BW" and Home Assistant
+# runs in English; adjust them if yours differ (Settings → Devices).
+title: BBQ
+views:
+  - title: BBQ
+    path: bbq
+    icon: mdi:grill
+    type: sections
+    max_columns: 3
+    badges:
+      - type: entity
+        entity: sensor.inkbird_isc_029bw_connection
+      - type: entity
+        entity: switch.inkbird_isc_029bw_alerts
+        tap_action:
+          action: toggle
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Pit
+            icon: mdi:grill
+          - type: gauge
+            entity: sensor.inkbird_isc_029bw_pit
+            name: Pit temperature
+            min: 0
+            max: 350
+            needle: true
+            segments:
+              - { from: 0, color: "#4a90d9" }
+              - { from: 90, color: "#43a047", label: Low & slow }
+              - { from: 140, color: "#fb8c00", label: Roasting }
+              - { from: 220, color: "#e53935", label: Hot }
+            grid_options: { columns: full }
+          - type: tile
+            entity: switch.inkbird_isc_029bw_regulation
+            name: Regulation
+            tap_action: { action: toggle }
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: sensor.inkbird_isc_029bw_fan_speed
+            name: Fan
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: number.inkbird_isc_029bw_set_pit_target
+            name: Pit target
+            tap_action: { action: more-info }
+            features:
+              - type: numeric-input
+                style: buttons
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: select.inkbird_isc_029bw_preset
+            name: Preset
+            features:
+              - type: select-options
+            grid_options: { columns: 6 }
+          - type: history-graph
+            title: Pit – last 6 hours
+            hours_to_show: 6
+            entities:
+              - entity: sensor.inkbird_isc_029bw_pit
+                name: Pit
+              - entity: sensor.inkbird_isc_029bw_pit_target
+                name: Target
+            grid_options: { columns: full }
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Meat
+            icon: mdi:food-steak
+          - type: tile
+            entity: sensor.inkbird_isc_029bw_probe_1
+            name: Probe 1
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: number.inkbird_isc_029bw_probe_1_target
+            name: Target 1
+            features: [{ type: numeric-input, style: buttons }]
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: sensor.inkbird_isc_029bw_probe_2
+            name: Probe 2
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: number.inkbird_isc_029bw_probe_2_target
+            name: Target 2
+            features: [{ type: numeric-input, style: buttons }]
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: sensor.inkbird_isc_029bw_probe_3
+            name: Probe 3
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: number.inkbird_isc_029bw_probe_3_target
+            name: Target 3
+            features: [{ type: numeric-input, style: buttons }]
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: sensor.inkbird_isc_029bw_probe_4
+            name: Probe 4
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: number.inkbird_isc_029bw_probe_4_target
+            name: Target 4
+            features: [{ type: numeric-input, style: buttons }]
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: sensor.inkbird_isc_029bw_probe_3_battery
+            name: Probe 3 battery
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: sensor.inkbird_isc_029bw_probe_4_battery
+            name: Probe 4 battery
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: button.inkbird_isc_029bw_stop_alarm
+            name: Stop alarm
+            icon_tap_action: { action: perform-action, perform_action: button.press, target: { entity_id: button.inkbird_isc_029bw_stop_alarm } }
+            grid_options: { columns: full }
+          - type: history-graph
+            title: Meat – last 12 hours
+            hours_to_show: 12
+            entities:
+              - sensor.inkbird_isc_029bw_probe_1
+              - sensor.inkbird_isc_029bw_probe_2
+              - sensor.inkbird_isc_029bw_probe_3
+              - sensor.inkbird_isc_029bw_probe_4
+            grid_options: { columns: full }

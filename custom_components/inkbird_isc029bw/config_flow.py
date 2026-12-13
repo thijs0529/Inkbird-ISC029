@@ -1,0 +1,385 @@
+"""Config flow for the Inkbird ISC-029BW.
+
+Setup paths:
+1. Bluetooth discovery: Home Assistant finds "ISC-029-BW" on its own.
+2. Tuya cloud login (recommended for Wi-Fi): finds the controller in your
+   account, fetches the local key and locates it on your LAN automatically.
+3. Manual: IP, device ID and local key.
+4. Bluetooth only: no Wi-Fi link at all.
+
+Every path ends with choosing where alerts are sent.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+import voluptuous as vol
+
+from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
+from homeassistant.const import CONF_HOST
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.selector import (
+    BooleanSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
+
+from .const import (
+    CONF_BLE_ADDRESS,
+    CONF_DEVICE_ID,
+    CONF_LOCAL_KEY,
+    CONF_PROTOCOL_VERSION,
+    CONF_TUYA_ACCESS_ID,
+    CONF_TUYA_ACCESS_SECRET,
+    CONF_TUYA_REGION,
+    DEFAULT_NEAR_DONE_OFFSET,
+    DEFAULT_OFFLINE_MINUTES,
+    DEFAULT_PIT_DEVIATION,
+    DEFAULT_PIT_DEVIATION_MINUTES,
+    DEFAULT_PRESETS,
+    DEFAULT_PROTOCOL_VERSION,
+    DOMAIN,
+    OPT_LIVE_ACTIVITY_TARGET,
+    OPT_NEAR_DONE_OFFSET,
+    OPT_NOTIFY_TARGETS,
+    OPT_OFFLINE_MINUTES,
+    OPT_PIT_DEVIATION,
+    OPT_PIT_DEVIATION_MINUTES,
+    OPT_PRESETS,
+    OPT_REPEAT_DONE,
+    PROTOCOL_VERSIONS,
+    TUYA_REGIONS,
+)
+from .presets import parse_presets
+from .tuya import CloudDevice, cloud_find_devices, lan_find_device, test_connection
+
+_LOGGER = logging.getLogger(__name__)
+
+_SKIP_NOTIFY = {"send_message", "persistent_notification", "notify"}
+_NO_LIVE = "none"
+
+
+# ---------------------------------------------------------------------------
+# helpers
+# ---------------------------------------------------------------------------
+def _notify_choices(hass: HomeAssistant) -> list[SelectOptionDict]:
+    """Every place Home Assistant can send a notification to."""
+    choices: list[SelectOptionDict] = []
+    for service in sorted(hass.services.async_services_for_domain("notify")):
+        if service in _SKIP_NOTIFY:
+            continue
+        label = (
+            f"Mobile app: {service.removeprefix('mobile_app_').replace('_', ' ')}"
+            if service.startswith("mobile_app_")
+            else f"Notify service: {service}"
+        )
+        choices.append(SelectOptionDict(value=f"notify.{service}", label=label))
+    ent_reg = er.async_get(hass)
+    for state in sorted(hass.states.async_all("notify"), key=lambda s: s.name):
+        entry = ent_reg.async_get(state.entity_id)
+        if entry is not None and entry.platform == "mobile_app":
+            continue  # already listed as mobile app service (supports critical alerts)
+        choices.append(SelectOptionDict(value=state.entity_id, label=f"{state.name} (entity)"))
+    return choices
+
+
+def _live_choices(hass: HomeAssistant) -> list[SelectOptionDict]:
+    choices = [SelectOptionDict(value=_NO_LIVE, label="Off")]
+    for service in sorted(hass.services.async_services_for_domain("notify")):
+        if service.startswith("mobile_app_"):
+            choices.append(
+                SelectOptionDict(
+                    value=f"notify.{service}",
+                    label=service.removeprefix("mobile_app_").replace("_", " "),
+                )
+            )
+    return choices
+
+
+def _alerts_schema(hass: HomeAssistant, current: dict[str, Any]) -> vol.Schema:
+    targets = _notify_choices(hass)
+    default_targets = current.get(OPT_NOTIFY_TARGETS)
+    if default_targets is None:
+        default_targets = [c["value"] for c in targets if c["value"].startswith("notify.mobile_app_")]
+    live = current.get(OPT_LIVE_ACTIVITY_TARGET) or _NO_LIVE
+    return vol.Schema(
+        {
+            vol.Optional(OPT_NOTIFY_TARGETS, default=default_targets): SelectSelector(
+                SelectSelectorConfig(options=targets, multiple=True, mode=SelectSelectorMode.LIST)
+            ),
+            vol.Required(OPT_LIVE_ACTIVITY_TARGET, default=live): SelectSelector(
+                SelectSelectorConfig(options=_live_choices(hass), mode=SelectSelectorMode.DROPDOWN)
+            ),
+            vol.Required(
+                OPT_REPEAT_DONE, default=current.get(OPT_REPEAT_DONE, True)
+            ): BooleanSelector(),
+        }
+    )
+
+
+def _clean_alert_input(user_input: dict[str, Any]) -> dict[str, Any]:
+    out = dict(user_input)
+    if out.get(OPT_LIVE_ACTIVITY_TARGET) == _NO_LIVE:
+        out[OPT_LIVE_ACTIVITY_TARGET] = None
+    return out
+
+
+# ---------------------------------------------------------------------------
+# config flow
+# ---------------------------------------------------------------------------
+class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
+    VERSION = 1
+
+    def __init__(self) -> None:
+        self._data: dict[str, Any] = {}
+        self._cloud_devices: list[CloudDevice] = []
+        self._title = "Inkbird ISC-029BW"
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        return InkbirdOptionsFlow()
+
+    # --- entry points -------------------------------------------------------
+    async def async_step_bluetooth(
+        self, discovery_info: BluetoothServiceInfoBleak
+    ) -> ConfigFlowResult:
+        await self.async_set_unique_id(discovery_info.address)
+        self._abort_if_unique_id_configured()
+        self._data[CONF_BLE_ADDRESS] = discovery_info.address
+        self.context["title_placeholders"] = {"name": discovery_info.name}
+        return await self.async_step_bluetooth_confirm()
+
+    async def async_step_bluetooth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is None:
+            return self.async_show_form(step_id="bluetooth_confirm")
+        return await self.async_step_user()
+
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(
+            step_id="user", menu_options=["cloud", "manual", "bluetooth_only"]
+        )
+
+    # --- Tuya cloud ---------------------------------------------------------
+    async def async_step_cloud(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                devices = await self.hass.async_add_executor_job(
+                    cloud_find_devices,
+                    user_input[CONF_TUYA_REGION],
+                    user_input[CONF_TUYA_ACCESS_ID].strip(),
+                    user_input[CONF_TUYA_ACCESS_SECRET].strip(),
+                )
+            except PermissionError:
+                errors["base"] = "cloud_auth"
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("Tuya cloud error")
+                errors["base"] = "cannot_connect"
+            else:
+                if not devices:
+                    errors["base"] = "no_devices"
+                else:
+                    self._cloud_devices = devices
+                    if len(devices) == 1:
+                        return await self._use_cloud_device(devices[0])
+                    return await self.async_step_pick()
+        return self.async_show_form(
+            step_id="cloud",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_TUYA_REGION, default="eu"): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[
+                                SelectOptionDict(value=k, label=v) for k, v in TUYA_REGIONS.items()
+                            ],
+                            mode=SelectSelectorMode.DROPDOWN,
+                        )
+                    ),
+                    vol.Required(CONF_TUYA_ACCESS_ID): str,
+                    vol.Required(CONF_TUYA_ACCESS_SECRET): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
+                }
+            ),
+            errors=errors,
+        )
+
+    async def async_step_pick(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            dev = next(d for d in self._cloud_devices if d.device_id == user_input[CONF_DEVICE_ID])
+            return await self._use_cloud_device(dev)
+        return self.async_show_form(
+            step_id="pick",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_DEVICE_ID): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[
+                                SelectOptionDict(value=d.device_id, label=f"{d.name} ({d.device_id})")
+                                for d in self._cloud_devices
+                            ]
+                        )
+                    )
+                }
+            ),
+        )
+
+    async def _use_cloud_device(self, dev: CloudDevice) -> ConfigFlowResult:
+        self._data[CONF_DEVICE_ID] = dev.device_id
+        self._data[CONF_LOCAL_KEY] = dev.local_key
+        self._title = dev.name
+        found = await self.hass.async_add_executor_job(lan_find_device, dev.device_id)
+        if found is None:
+            # Not seen on the LAN (different subnet / VLAN / container): ask for the IP
+            return await self.async_step_manual()
+        host, version = found
+        status = await self.hass.async_add_executor_job(
+            test_connection, dev.device_id, host, dev.local_key, version
+        )
+        if "dps" not in status:
+            return await self.async_step_manual()
+        self._data[CONF_HOST] = host
+        self._data[CONF_PROTOCOL_VERSION] = version
+        return await self._finish_device()
+
+    # --- manual -------------------------------------------------------------
+    async def async_step_manual(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            user_input = {k: v.strip() if isinstance(v, str) else v for k, v in user_input.items()}
+            status = await self.hass.async_add_executor_job(
+                test_connection,
+                user_input[CONF_DEVICE_ID],
+                user_input[CONF_HOST],
+                user_input[CONF_LOCAL_KEY],
+                user_input[CONF_PROTOCOL_VERSION],
+            )
+            if "dps" in status:
+                self._data.update(user_input)
+                return await self._finish_device()
+            errors["base"] = "invalid_auth" if str(status.get("Err")) == "914" else "cannot_connect"
+        defaults = {**self._data, **(user_input or {})}
+        return self.async_show_form(
+            step_id="manual",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_HOST, default=defaults.get(CONF_HOST, "")): str,
+                    vol.Required(CONF_DEVICE_ID, default=defaults.get(CONF_DEVICE_ID, "")): str,
+                    vol.Required(CONF_LOCAL_KEY, default=defaults.get(CONF_LOCAL_KEY, "")): str,
+                    vol.Required(
+                        CONF_PROTOCOL_VERSION,
+                        default=defaults.get(CONF_PROTOCOL_VERSION, DEFAULT_PROTOCOL_VERSION),
+                    ): vol.In(PROTOCOL_VERSIONS),
+                }
+            ),
+            errors=errors,
+        )
+
+    # --- Bluetooth only -----------------------------------------------------
+    async def async_step_bluetooth_only(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if self.unique_id is None:
+            await self.async_set_unique_id(self._data.get(CONF_BLE_ADDRESS) or "ble_isc029bw")
+            self._abort_if_unique_id_configured()
+        return await self.async_step_alerts()
+
+    async def _finish_device(self) -> ConfigFlowResult:
+        if self.unique_id is None:
+            await self.async_set_unique_id(self._data[CONF_DEVICE_ID])
+            self._abort_if_unique_id_configured(updates={CONF_HOST: self._data.get(CONF_HOST)})
+        return await self.async_step_alerts()
+
+    # --- where do alerts go -------------------------------------------------
+    async def async_step_alerts(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            options = {
+                **_clean_alert_input(user_input),
+                OPT_PRESETS: DEFAULT_PRESETS,
+                OPT_NEAR_DONE_OFFSET: DEFAULT_NEAR_DONE_OFFSET,
+                OPT_PIT_DEVIATION: DEFAULT_PIT_DEVIATION,
+                OPT_PIT_DEVIATION_MINUTES: DEFAULT_PIT_DEVIATION_MINUTES,
+                OPT_OFFLINE_MINUTES: DEFAULT_OFFLINE_MINUTES,
+            }
+            return self.async_create_entry(title=self._title, data=self._data, options=options)
+        return self.async_show_form(step_id="alerts", data_schema=_alerts_schema(self.hass, {}))
+
+
+# ---------------------------------------------------------------------------
+# options flow
+# ---------------------------------------------------------------------------
+class InkbirdOptionsFlow(OptionsFlow):
+    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(step_id="init", menu_options=["alerts", "thresholds", "presets"])
+
+    def _save(self, changes: dict[str, Any]) -> ConfigFlowResult:
+        return self.async_create_entry(data={**self.config_entry.options, **changes})
+
+    async def async_step_alerts(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is not None:
+            return self._save(_clean_alert_input(user_input))
+        return self.async_show_form(
+            step_id="alerts", data_schema=_alerts_schema(self.hass, dict(self.config_entry.options))
+        )
+
+    async def async_step_thresholds(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            return self._save(user_input)
+        o = self.config_entry.options
+
+        def num(lo: float, hi: float, unit: str) -> NumberSelector:
+            return NumberSelector(
+                NumberSelectorConfig(min=lo, max=hi, step=1, unit_of_measurement=unit, mode=NumberSelectorMode.BOX)
+            )
+
+        return self.async_show_form(
+            step_id="thresholds",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(OPT_NEAR_DONE_OFFSET, default=o.get(OPT_NEAR_DONE_OFFSET, DEFAULT_NEAR_DONE_OFFSET)): num(1, 20, "°C"),
+                    vol.Required(OPT_PIT_DEVIATION, default=o.get(OPT_PIT_DEVIATION, DEFAULT_PIT_DEVIATION)): num(5, 50, "°C"),
+                    vol.Required(OPT_PIT_DEVIATION_MINUTES, default=o.get(OPT_PIT_DEVIATION_MINUTES, DEFAULT_PIT_DEVIATION_MINUTES)): num(1, 30, "min"),
+                    vol.Required(OPT_OFFLINE_MINUTES, default=o.get(OPT_OFFLINE_MINUTES, DEFAULT_OFFLINE_MINUTES)): num(1, 30, "min"),
+                }
+            ),
+        )
+
+    async def async_step_presets(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if parse_presets(user_input[OPT_PRESETS]):
+                return self._save(user_input)
+            errors["base"] = "no_presets"
+        return self.async_show_form(
+            step_id="presets",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        OPT_PRESETS, default=self.config_entry.options.get(OPT_PRESETS, DEFAULT_PRESETS)
+                    ): TextSelector(TextSelectorConfig(multiline=True))
+                }
+            ),
+            errors=errors,
+        )

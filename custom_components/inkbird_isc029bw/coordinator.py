@@ -1,0 +1,223 @@
+"""Push-based coordinator: merges Bluetooth and Wi-Fi (Tuya LAN) data."""
+
+from __future__ import annotations
+
+import base64
+import logging
+from dataclasses import dataclass, field
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_HOST
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.storage import Store
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+
+from .ble import InkbirdBle
+from .const import (
+    CONF_DEVICE_ID,
+    CONF_LOCAL_KEY,
+    CONF_PROTOCOL_VERSION,
+    DEFAULT_PROTOCOL_VERSION,
+    DOMAIN,
+    DP_LIVE,
+    DP_SETTINGS,
+    DP_STATE,
+    GRILL_UNPLUGGED_BIT,
+    PROBE_COUNT,
+    SOURCE_BLUETOOTH,
+    SOURCE_OFFLINE,
+    SOURCE_WIFI,
+)
+from .protocol import (
+    LiveData,
+    SettingsData,
+    decode_live,
+    decode_live_bytes,
+    decode_settings,
+    decode_settings_bytes,
+    encode_settings,
+)
+from .tuya import TuyaLink
+
+_LOGGER = logging.getLogger(__name__)
+
+
+@dataclass
+class InkbirdState:
+    wifi_connected: bool = False
+    ble_connected: bool = False
+    probes_f: list[float | None] = field(default_factory=lambda: [None] * PROBE_COUNT)
+    grill_target_f: float | None = None
+    fan_on: bool | None = None
+    fan_pct: int | None = None
+    probe_battery: list[int | None] = field(default_factory=lambda: [None, None])
+    settings_raw: bytes | None = None
+    raw_dps: dict[str, Any] = field(default_factory=dict)
+    raw_ble_live: bytes | None = None
+
+    @property
+    def available(self) -> bool:
+        return self.wifi_connected or self.ble_connected
+
+    @property
+    def source(self) -> str:
+        if self.ble_connected:
+            return SOURCE_BLUETOOTH
+        if self.wifi_connected:
+            return SOURCE_WIFI
+        return SOURCE_OFFLINE
+
+    def probe_c(self, slot: int) -> float | None:
+        f = self.probes_f[slot]
+        return None if f is None else (f - 32) / 1.8
+
+    @property
+    def grill_target_c(self) -> float | None:
+        f = self.grill_target_f
+        return None if f is None else (f - 32) / 1.8
+
+
+class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
+    """Both links stay up when possible; every frame is a fresh snapshot.
+
+    Bluetooth pushes on every change (sub-second), Wi-Fi every ~69 s.
+    """
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        super().__init__(hass, _LOGGER, name=DOMAIN, config_entry=entry)
+        self.device_id: str = entry.data.get(CONF_DEVICE_ID) or entry.unique_id or entry.entry_id
+        self.data = InkbirdState()
+        self._store: Store[dict[str, str]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.settings")
+        self._wifi: TuyaLink | None = None
+        if entry.data.get(CONF_HOST) and entry.data.get(CONF_LOCAL_KEY):
+            self._wifi = TuyaLink(
+                device_id=entry.data[CONF_DEVICE_ID],
+                host=entry.data[CONF_HOST],
+                local_key=entry.data[CONF_LOCAL_KEY],
+                version=entry.data.get(CONF_PROTOCOL_VERSION, DEFAULT_PROTOCOL_VERSION),
+                on_dps=self._dps_from_thread,
+                on_available=self._wifi_from_thread,
+            )
+        self._ble = InkbirdBle(
+            hass,
+            entry,
+            on_live=self._ble_live,
+            on_settings=self._ble_settings,
+            on_connected=self._ble_connected,
+        )
+
+    @property
+    def has_wifi(self) -> bool:
+        return self._wifi is not None
+
+    @property
+    def ble_address(self) -> str | None:
+        return self._ble.address
+
+    async def async_start(self) -> None:
+        stored = await self._store.async_load()
+        if stored and stored.get("settings") and self.data.settings_raw is None:
+            try:
+                self._apply_settings(decode_settings_bytes(bytes.fromhex(stored["settings"])))
+            except ValueError:
+                pass
+        if self._wifi:
+            self._wifi.start()
+        self._ble.start()
+
+    async def async_stop(self) -> None:
+        await self._ble.async_stop()
+        if self._wifi:
+            await self.hass.async_add_executor_job(self._wifi.stop)
+
+    # --- shared ---------------------------------------------------------
+    @callback
+    def _apply_live(self, live: LiveData | None) -> None:
+        if live is None:
+            return
+        self.data.probes_f = live.probes_f
+        self.data.grill_target_f = live.grill_target_f
+        self.data.fan_on = live.fan_on
+        self.data.fan_pct = live.fan_pct
+        self.data.probe_battery = live.probe_battery
+
+    @callback
+    def _apply_settings(self, settings: SettingsData | None) -> None:
+        if settings is None:
+            return
+        if settings.raw != self.data.settings_raw:
+            self._store.async_delay_save(lambda: {"settings": settings.raw.hex()}, 5)
+        self.data.settings_raw = settings.raw
+        self.data.fan_on = settings.fan_on
+        if settings.grill_target_f is not None:
+            self.data.grill_target_f = settings.grill_target_f
+
+    # --- writing ----------------------------------------------------------
+    async def async_write_settings(
+        self, *, fan_on: bool | None = None, grill_target_f10: int | None = None
+    ) -> None:
+        """Send the last settings frame back with the requested fields changed."""
+        base = self.data.settings_raw
+        if base is None:
+            raise HomeAssistantError(
+                "No settings received from the controller yet, try again in a moment"
+            )
+        frame = encode_settings(base, fan_on=fan_on, grill_target_f10=grill_target_f10)
+        if self._wifi and self._wifi.available:
+            self._wifi.send_dps({DP_SETTINGS: base64.b64encode(frame).decode()})
+        elif self._ble.connected:
+            try:
+                await self._ble.async_write_settings(frame)
+            except Exception as err:  # noqa: BLE001
+                raise HomeAssistantError(f"Bluetooth write failed: {err}") from err
+        else:
+            raise HomeAssistantError("The controller is not connected")
+        self._apply_settings(decode_settings_bytes(frame))
+        self.async_set_updated_data(self.data)
+
+    # --- Wi-Fi (worker thread) --------------------------------------------
+    def _dps_from_thread(self, dps: dict[str, Any]) -> None:
+        self.hass.loop.call_soon_threadsafe(self._apply_dps, dps)
+
+    def _wifi_from_thread(self, available: bool) -> None:
+        self.hass.loop.call_soon_threadsafe(self._apply_wifi, available)
+
+    @callback
+    def _apply_wifi(self, available: bool) -> None:
+        self.data.wifi_connected = available
+        self.async_set_updated_data(self.data)
+
+    @callback
+    def _apply_dps(self, dps: dict[str, Any]) -> None:
+        state = self.data
+        state.wifi_connected = True
+        state.raw_dps.update(dps)
+        if DP_LIVE in dps:
+            self._apply_live(decode_live(str(dps[DP_LIVE])))
+        if isinstance(dps.get(DP_STATE), int) and dps[DP_STATE] & GRILL_UNPLUGGED_BIT:
+            state.probes_f[0] = None
+        if DP_SETTINGS in dps:
+            self._apply_settings(decode_settings(str(dps[DP_SETTINGS])))
+        self.async_set_updated_data(state)
+
+    # --- Bluetooth (event loop) -------------------------------------------
+    @callback
+    def _ble_connected(self, connected: bool) -> None:
+        self.data.ble_connected = connected
+        self.async_set_updated_data(self.data)
+
+    @callback
+    def _ble_live(self, frame: bytes) -> None:
+        live = decode_live_bytes(frame)
+        if live is None:
+            return
+        self.data.raw_ble_live = frame
+        self._apply_live(live)
+        self.async_set_updated_data(self.data)
+
+    @callback
+    def _ble_settings(self, frame: bytes) -> None:
+        self._apply_settings(decode_settings_bytes(frame))
+        self.async_set_updated_data(self.data)

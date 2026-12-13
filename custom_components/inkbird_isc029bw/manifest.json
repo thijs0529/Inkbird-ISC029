@@ -1,0 +1,26 @@
+{
+  "domain": "inkbird_isc029bw",
+  "name": "Inkbird ISC-029BW",
+  "bluetooth": [
+    {
+      "local_name": "ISC-029-BW",
+      "connectable": true
+    }
+  ],
+  "codeowners": ["@thijs0529"],
+  "config_flow": true,
+  "dependencies": [
+    "bluetooth_adapters"
+  ],
+  "documentation": "https://github.com/thijs0529/Inkbird-ISC029",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/thijs0529/Inkbird-ISC029/issues",
+  "loggers": [
+    "tinytuya"
+  ],
+  "requirements": [
+    "tinytuya>=1.13.0"
+  ],
+  "version": "1.1.0"
+}

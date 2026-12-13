@@ -1,0 +1,387 @@
+"""Cook alerts and the iOS Live Activity, sent to the targets chosen during setup.
+
+* Probe near done (target - offset)                    -> time-sensitive
+* Probe done                                           -> critical, repeated:
+  3 notifications 3 s apart, then a 30 s pause, until "Seen" is tapped, the
+  Home Assistant app is opened, the "Stop alarm" button is pressed, the probe is
+  pulled or alerts are switched off (max 30 minutes).
+* Pit temperature off target for N minutes (only while the controller regulates)
+* Controller offline for N minutes
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.event import async_track_time_interval
+
+from .const import (
+    ACTION_SEEN_PREFIX,
+    DEFAULT_NEAR_DONE_OFFSET,
+    DEFAULT_OFFLINE_MINUTES,
+    DEFAULT_PIT_DEVIATION,
+    DEFAULT_PIT_DEVIATION_MINUTES,
+    MEAT_PROBES,
+    OPT_LIVE_ACTIVITY_TARGET,
+    OPT_NEAR_DONE_OFFSET,
+    OPT_NOTIFY_TARGETS,
+    OPT_OFFLINE_MINUTES,
+    OPT_PIT_DEVIATION,
+    OPT_PIT_DEVIATION_MINUTES,
+    OPT_REPEAT_DONE,
+    REPEAT_BURST,
+    REPEAT_BURST_GAP,
+    REPEAT_MAX_MINUTES,
+    REPEAT_PAUSE,
+)
+
+if TYPE_CHECKING:
+    from . import InkbirdRuntime
+
+_LOGGER = logging.getLogger(__name__)
+
+LIVE_TAG = "inkbird_isc029bw_live"
+LIVE_MIN_INTERVAL = 20  # s between Live Activity updates
+ARM_WINDOW = 5          # pit must come within 5 °C of target before deviation alerts arm
+HYSTERESIS = 2          # °C below a threshold before an alert can fire again
+
+
+def _fmt(value: float | None) -> str:
+    return "–" if value is None else f"{value:.1f}"
+
+
+class AlertManager:
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, runtime: InkbirdRuntime) -> None:
+        self.hass = hass
+        self.entry = entry
+        self.runtime = runtime
+        self._unsubs: list[Callable[[], None]] = []
+        self._near_latched = [False] * MEAT_PROBES
+        self._done_latched = [False] * MEAT_PROBES
+        self._done_tasks: list[asyncio.Task | None] = [None] * MEAT_PROBES
+        self._seen: dict[str, asyncio.Event] = {}
+        self._pit_armed = False
+        self._pit_bad_since: float | None = None
+        self._pit_alerted = False
+        self._offline_since: float | None = None
+        self._offline_alerted = False
+        self._live_text: str | None = None
+        self._live_sent_at = 0.0
+        self._live_active = False
+
+    # --- options ----------------------------------------------------------
+    @property
+    def _opts(self) -> dict[str, Any]:
+        return self.entry.options
+
+    @property
+    def targets(self) -> list[str]:
+        return list(self._opts.get(OPT_NOTIFY_TARGETS, []))
+
+    # --- lifecycle --------------------------------------------------------
+    @callback
+    def start(self) -> None:
+        coord = self.runtime.coordinator
+        self._unsubs.append(coord.async_add_listener(self._evaluate))
+        self._unsubs.append(
+            async_track_time_interval(self.hass, self._tick, _interval(10))
+        )
+        self._unsubs.append(
+            self.hass.bus.async_listen("mobile_app_notification_action", self._on_action)
+        )
+        # Opening the HA app (e.g. by tapping the notification) also counts as seen
+        self._unsubs.append(self.hass.bus.async_listen("ios.became_active", self._on_app_open))
+
+    async def async_stop(self) -> None:
+        for unsub in self._unsubs:
+            unsub()
+        self._unsubs.clear()
+        self.stop_alarms()
+
+    @callback
+    def stop_alarms(self) -> None:
+        """Acknowledge every running done-alarm."""
+        for ev in self._seen.values():
+            ev.set()
+
+    @callback
+    def alerts_toggled(self, enabled: bool) -> None:
+        if not enabled:
+            self.stop_alarms()
+            self.hass.async_create_task(self._live_clear())
+
+    # --- events -----------------------------------------------------------
+    @callback
+    def _on_action(self, event: Event) -> None:
+        if (ev := self._seen.get(str(event.data.get("action")))) is not None:
+            ev.set()
+
+    @callback
+    def _on_app_open(self, event: Event) -> None:
+        self.stop_alarms()
+
+    # --- evaluation -------------------------------------------------------
+    @callback
+    def _tick(self, _now: Any) -> None:
+        self._evaluate()
+
+    @callback
+    def _evaluate(self) -> None:
+        rt = self.runtime
+        data = rt.coordinator.data
+        if not rt.alerts_enabled:
+            return
+        opts = self._opts
+        offset = float(opts.get(OPT_NEAR_DONE_OFFSET, DEFAULT_NEAR_DONE_OFFSET))
+
+        for i in range(MEAT_PROBES):
+            temp = data.probe_c(i + 1)
+            target = rt.probe_targets[i]
+            if temp is None or target is None:
+                self._near_latched[i] = self._done_latched[i] = False
+                continue
+            if temp < target - offset - HYSTERESIS:
+                self._near_latched[i] = False
+            if temp < target - HYSTERESIS:
+                self._done_latched[i] = False
+            if not self._near_latched[i] and target - offset <= temp < target:
+                self._near_latched[i] = True
+                self._fire(
+                    f"⏳ Probe {i + 1} almost done",
+                    f"{_fmt(temp)} °C, target {target:.0f} °C",
+                    critical=False,
+                    tag=f"inkbird_near_{i + 1}",
+                )
+            if not self._done_latched[i] and temp >= target:
+                self._done_latched[i] = self._near_latched[i] = True
+                task = self._done_tasks[i]
+                if task is None or task.done():
+                    self._done_tasks[i] = self.entry.async_create_background_task(
+                        self.hass, self._done_alarm(i), f"inkbird_done_{i + 1}"
+                    )
+
+        now = time.monotonic()
+        # pit deviation, only while the controller regulates
+        pit, pit_target = data.probe_c(0), data.grill_target_c
+        if pit is None or pit_target is None or not data.fan_on:
+            self._pit_armed = False
+            self._pit_bad_since = None
+            self._pit_alerted = False
+        else:
+            diff = abs(pit - pit_target)
+            if diff <= ARM_WINDOW:
+                self._pit_armed = True
+            limit = float(opts.get(OPT_PIT_DEVIATION, DEFAULT_PIT_DEVIATION))
+            if self._pit_armed and diff > limit:
+                self._pit_bad_since = self._pit_bad_since or now
+                minutes = float(opts.get(OPT_PIT_DEVIATION_MINUTES, DEFAULT_PIT_DEVIATION_MINUTES))
+                if not self._pit_alerted and now - self._pit_bad_since >= minutes * 60:
+                    self._pit_alerted = True
+                    self._fire(
+                        "⚠️ Pit temperature off target",
+                        f"Pit {_fmt(pit)} °C, target {pit_target:.0f} °C",
+                        critical=False,
+                        tag="inkbird_pit",
+                    )
+            elif diff <= limit:
+                self._pit_bad_since = None
+                self._pit_alerted = False
+
+        # offline
+        if data.available:
+            self._offline_since = None
+            self._offline_alerted = False
+        else:
+            self._offline_since = self._offline_since or now
+            minutes = float(opts.get(OPT_OFFLINE_MINUTES, DEFAULT_OFFLINE_MINUTES))
+            if not self._offline_alerted and now - self._offline_since >= minutes * 60:
+                self._offline_alerted = True
+                self._fire(
+                    "📡 Inkbird offline",
+                    f"The controller has been unreachable for {minutes:.0f} minutes.",
+                    critical=False,
+                    tag="inkbird_offline",
+                )
+
+        self._live_update()
+
+    # --- done alarm -------------------------------------------------------
+    async def _done_alarm(self, i: int) -> None:
+        rt = self.runtime
+        action = f"{ACTION_SEEN_PREFIX}{i + 1}_{int(time.time())}"
+        seen = self._seen[action] = asyncio.Event()
+        repeat = self._opts.get(OPT_REPEAT_DONE, True)
+        start = time.monotonic()
+        first = True
+
+        def finished() -> bool:
+            return (
+                seen.is_set()
+                or not rt.alerts_enabled
+                or rt.coordinator.data.probe_c(i + 1) is None
+                or time.monotonic() - start > REPEAT_MAX_MINUTES * 60
+            )
+
+        async def wait(seconds: float) -> bool:
+            try:
+                await asyncio.wait_for(seen.wait(), seconds)
+            except TimeoutError:
+                pass
+            return finished()
+
+        try:
+            while not finished():
+                for _ in range(REPEAT_BURST):
+                    temp = rt.coordinator.data.probe_c(i + 1)
+                    target = rt.probe_targets[i]
+                    await self._send(
+                        f"🔥 Probe {i + 1} is done!",
+                        f"{_fmt(temp)} °C – target {target:.0f} °C reached.",
+                        critical=True,
+                        tag=f"inkbird_done_{i + 1}",
+                        action=action if repeat else None,
+                        phones_only=not first,
+                    )
+                    first = False
+                    if not repeat or await wait(REPEAT_BURST_GAP):
+                        return
+                if await wait(REPEAT_PAUSE):
+                    return
+        finally:
+            self._seen.pop(action, None)
+
+    # --- sending ----------------------------------------------------------
+    @callback
+    def _fire(self, title: str, message: str, **kwargs: Any) -> None:
+        self.hass.async_create_task(self._send(title, message, **kwargs))
+
+    async def _send(
+        self,
+        title: str,
+        message: str,
+        *,
+        critical: bool,
+        tag: str | None = None,
+        action: str | None = None,
+        phones_only: bool = False,
+    ) -> None:
+        ent_reg = er.async_get(self.hass)
+        for target in self.targets:
+            try:
+                if target.startswith("notify.mobile_app_"):
+                    data: dict[str, Any] = {
+                        # iOS
+                        "push": (
+                            {"sound": {"name": "default", "critical": 1, "volume": 1.0}}
+                            if critical
+                            else {"interruption-level": "time-sensitive"}
+                        ),
+                        # Android
+                        "ttl": 0,
+                        "priority": "high",
+                    }
+                    if critical:
+                        data["channel"] = "alarm_stream"
+                    if tag:
+                        data["tag"] = tag
+                    if action:
+                        data["actions"] = [{"action": action, "title": "Seen"}]
+                    await self.hass.services.async_call(
+                        "notify",
+                        target.split(".", 1)[1],
+                        {"title": title, "message": message, "data": data},
+                    )
+                elif phones_only:
+                    continue
+                elif ent_reg.async_get(target) or self.hass.states.get(target):
+                    await self.hass.services.async_call(
+                        "notify",
+                        "send_message",
+                        {"entity_id": target, "title": title, "message": message},
+                    )
+                else:
+                    await self.hass.services.async_call(
+                        "notify",
+                        target.split(".", 1)[1],
+                        {"title": title, "message": message},
+                    )
+            except Exception:  # noqa: BLE001
+                _LOGGER.warning("Could not send notification to %s", target, exc_info=True)
+
+    # --- Live Activity (iOS) / Live Update (Android) ----------------------------
+    def _live_target(self) -> str | None:
+        return self._opts.get(OPT_LIVE_ACTIVITY_TARGET) or None
+
+    @callback
+    def _live_update(self) -> None:
+        target = self._live_target()
+        if not target or not self.runtime.alerts_enabled:
+            return
+        data = self.runtime.coordinator.data
+        rows = []
+        for i in range(MEAT_PROBES):
+            temp, goal = data.probe_c(i + 1), self.runtime.probe_targets[i]
+            if temp is not None and goal:
+                rows.append((i + 1, round(temp), round(goal)))
+        if not rows:
+            if self._live_active:
+                self.hass.async_create_task(self._live_clear())
+            return
+        pit = data.probe_c(0)
+        lines = []
+        for n, (probe, temp, goal) in enumerate(rows):
+            line = f"P{probe}: {temp}° → {goal}°{' ✓' if temp >= goal else ''}"
+            if n == 0 and pit is not None:
+                line += f" · Pit: {round(pit)}°"
+            lines.append(line)
+        text = "\n".join(lines)
+        now = time.monotonic()
+        if text == self._live_text or now - self._live_sent_at < LIVE_MIN_INTERVAL:
+            return
+        lead = max(rows, key=lambda r: r[1] / r[2])
+        color = "#43A047" if lead[1] >= lead[2] else "#FB8C00" if lead[1] >= lead[2] - 5 else "#E53935"
+        self._live_text, self._live_sent_at, self._live_active = text, now, True
+        self.hass.async_create_task(
+            self.hass.services.async_call(
+                "notify",
+                target.split(".", 1)[1],
+                {
+                    "title": "BBQ",
+                    "message": text,
+                    "data": {
+                        "tag": LIVE_TAG,
+                        "live_update": True,
+                        "progress": min(lead[1], lead[2]),
+                        "progress_max": lead[2],
+                        "critical_text": f"{lead[1]}°",
+                        "notification_icon": "mdi:grill",
+                        "notification_icon_color": color,
+                        "progress_bar_color": color,
+                        "color": color,
+                    },
+                },
+            )
+        )
+
+    async def _live_clear(self) -> None:
+        target = self._live_target()
+        self._live_text, self._live_active = None, False
+        if target:
+            await self.hass.services.async_call(
+                "notify",
+                target.split(".", 1)[1],
+                {"message": "clear_notification", "data": {"tag": LIVE_TAG}},
+            )
+
+
+def _interval(seconds: int):
+    from datetime import timedelta
+
+    return timedelta(seconds=seconds)
