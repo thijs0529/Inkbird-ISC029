@@ -1,8 +1,15 @@
-# Inkbird ISC-029BW for Home Assistant
+# INKBIRD ISC-029 / ISC-029BW – Home Assistant integration (HACS)
 
-Unofficial Home Assistant integration for the **Inkbird ISC-029BW** Wi-Fi + Bluetooth
-smoker / kamado controller. Fully local at runtime: Bluetooth when the controller is in
-range, Wi-Fi (Tuya LAN protocol) everywhere else, switching automatically.
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
+[![Release](https://img.shields.io/github/v/release/thijs0529/Inkbird-ISC029)](https://github.com/thijs0529/Inkbird-ISC029/releases)
+
+**Home Assistant** custom component for the **INKBIRD ISC-029BW** (ISC-029, ISC-029-BW)
+Wi-Fi + Bluetooth BBQ, smoker and kamado temperature controller. Read the pit and meat
+probes, set the pit target, start or stop the fan regulation and get phone alerts when
+your meat is done. Installation via **HACS** in a few minutes.
+
+Fully local at runtime: Bluetooth when the controller is in range, Wi-Fi (Tuya LAN
+protocol) everywhere else, switching automatically. No Inkbird cloud needed while cooking.
 
 > Not affiliated with or endorsed by Inkbird.
 
@@ -21,7 +28,7 @@ range, Wi-Fi (Tuya LAN protocol) everywhere else, switching automatically.
 - Optional **Live Activity** (iOS) / **Live Update** (Android) with all probes on the
   lock screen
 
-## Installation
+## Installation (HACS)
 
 1. HACS → ⋮ → **Custom repositories** → add `https://github.com/thijs0529/Inkbird-ISC029` as *Integration*.
 2. Install **Inkbird ISC-029BW** and restart Home Assistant.
