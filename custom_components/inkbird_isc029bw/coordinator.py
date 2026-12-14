@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import base64
 import logging
+import time
+from collections.abc import Callable
+from datetime import timedelta
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -11,11 +14,15 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
+from .analysis import CookAnalyzer
 from .ble import InkbirdBle
 from .const import (
+    EVENT_COOK_FINISHED,
+    MEAT_PROBES,
     CONF_DEVICE_ID,
     CONF_LOCAL_KEY,
     CONF_PROTOCOL_VERSION,
@@ -53,6 +60,7 @@ class InkbirdState:
     fan_on: bool | None = None
     fan_pct: int | None = None
     probe_battery: list[int | None] = field(default_factory=lambda: [None, None])
+    probe_docked: list[bool | None] = field(default_factory=lambda: [None, None])
     settings_raw: bytes | None = None
     raw_dps: dict[str, Any] = field(default_factory=dict)
     raw_ble_live: bytes | None = None
@@ -100,6 +108,14 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
                 on_dps=self._dps_from_thread,
                 on_available=self._wifi_from_thread,
             )
+        # Time to done, stall, lid open and the cook log
+        self.analyzer = CookAnalyzer(MEAT_PROBES)
+        self._cook_store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.cooks")
+        self._cook_saved = 0.0
+        self._unsub_tick: Callable[[], None] | None = None
+        # set by __init__.py: current probe targets (°C) and preset name
+        self.targets_fn: Callable[[], list[float | None]] = lambda: [None] * MEAT_PROBES
+        self.preset_fn: Callable[[], str | None] = lambda: None
         self._ble = InkbirdBle(
             hass,
             entry,
@@ -117,6 +133,8 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
         return self._ble.address
 
     async def async_start(self) -> None:
+        self.analyzer.load(await self._cook_store.async_load())
+        self._unsub_tick = async_track_time_interval(self.hass, self._tick, timedelta(minutes=1))
         stored = await self._store.async_load()
         if stored and stored.get("settings") and self.data.settings_raw is None:
             try:
@@ -128,6 +146,10 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
         self._ble.start()
 
     async def async_stop(self) -> None:
+        if self._unsub_tick:
+            self._unsub_tick()
+            self._unsub_tick = None
+        await self._cook_store.async_save(self.analyzer.as_dict())
         await self._ble.async_stop()
         if self._wifi:
             await self.hass.async_add_executor_job(self._wifi.stop)
@@ -142,6 +164,37 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
         self.data.fan_on = live.fan_on
         self.data.fan_pct = live.fan_pct
         self.data.probe_battery = live.probe_battery
+        self.data.probe_docked = live.probe_docked
+
+    # --- analysis -------------------------------------------------------
+    @callback
+    def _analyze(self) -> None:
+        d = self.data
+        finished = self.analyzer.update(
+            time.time(),
+            d.probe_c(0),
+            [d.probe_c(i) for i in range(1, PROBE_COUNT)],
+            self.targets_fn(),
+            d.grill_target_c,
+            self.preset_fn(),
+        )
+        self._after_analysis(finished)
+
+    @callback
+    def _tick(self, _now: Any = None) -> None:
+        if self.analyzer.tick(time.time()):
+            self._after_analysis(True)
+            self.async_set_updated_data(self.data)
+
+    @callback
+    def _after_analysis(self, finished: bool) -> None:
+        if finished:
+            self.hass.bus.async_fire(EVENT_COOK_FINISHED, self.analyzer.log[0])
+            self.hass.async_create_task(self._cook_store.async_save(self.analyzer.as_dict()))
+        elif self.analyzer.cook and time.time() - self._cook_saved > 300:
+            # Bluetooth sends a frame every second: save at most every 5 minutes
+            self._cook_saved = time.time()
+            self.hass.async_create_task(self._cook_store.async_save(self.analyzer.as_dict()))
 
     @callback
     def _apply_settings(self, settings: SettingsData | None) -> None:
@@ -200,6 +253,8 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
             state.probes_f[0] = None
         if DP_SETTINGS in dps:
             self._apply_settings(decode_settings(str(dps[DP_SETTINGS])))
+        if DP_LIVE in dps or DP_STATE in dps:
+            self._analyze()
         self.async_set_updated_data(state)
 
     # --- Bluetooth (event loop) -------------------------------------------
@@ -215,6 +270,7 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
             return
         self.data.raw_ble_live = frame
         self._apply_live(live)
+        self._analyze()
         self.async_set_updated_data(self.data)
 
     @callback

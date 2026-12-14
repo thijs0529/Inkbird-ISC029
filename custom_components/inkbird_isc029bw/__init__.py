@@ -29,6 +29,7 @@ class InkbirdRuntime:
     presets: list[Preset]
     probe_targets: list[float | None] = field(default_factory=lambda: [None] * MEAT_PROBES)
     alerts_enabled: bool = True
+    preset: str | None = None
     alerts: AlertManager | None = None
 
 
@@ -41,6 +42,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: InkbirdConfigEntry) -> b
         coordinator=coordinator,
         presets=parse_presets(entry.options.get(OPT_PRESETS, DEFAULT_PRESETS)),
     )
+    coordinator.targets_fn = lambda: list(runtime.probe_targets)
+    coordinator.preset_fn = lambda: runtime.preset
     runtime.alerts = AlertManager(hass, entry, runtime)
     entry.runtime_data = runtime
 

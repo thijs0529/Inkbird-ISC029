@@ -71,6 +71,8 @@ class LiveData:
     raw: bytes = field(repr=False)
     # Battery % of the wireless probes 3 and 4 (bytes 17 and 18)
     probe_battery: list[int | None] = field(default_factory=lambda: [None, None])
+    # Wireless probes 3 and 4 in the controller's charger (bytes 19 and 20 == 1)
+    probe_docked: list[bool | None] = field(default_factory=lambda: [None, None])
 
 
 @dataclass
@@ -112,6 +114,7 @@ def decode_live_bytes(frame: bytes | None) -> LiveData | None:
     target = struct.unpack_from("<H", frame, 13)[0]
     fan_pct = frame[10]
     battery = [b if b <= 100 else None for b in (frame[17], frame[18])]
+    docked = [frame[19] == 1, frame[20] == 1]
     return LiveData(
         probes_f=[_temp(t) for t in temps],
         grill_target_f=_temp(target),
@@ -119,6 +122,7 @@ def decode_live_bytes(frame: bytes | None) -> LiveData | None:
         fan_on=frame[11] == 1,
         raw=frame,
         probe_battery=battery,
+        probe_docked=docked,
     )
 
 

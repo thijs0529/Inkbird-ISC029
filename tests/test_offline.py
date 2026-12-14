@@ -27,6 +27,17 @@ def test_live_frames():
 LIVE_CHARGING = bytes.fromhex("5303701770177017701700000 0ca080101643101010018000054f5".replace(" ", ""))
 
 
+# Real frames: probe 3 in the charger and probe 4 out (25.7 °C); both in the charger
+LIVE_P4_OUT = bytes.fromhex("70177017701770170e03ff0000fc0801016464010000 1c00007f2f".replace(" ", ""))
+LIVE_BOTH_DOCKED = bytes.fromhex("70177017701770177017ff0000fc0801016464010100 1c00000c58".replace(" ", ""))
+
+
+def test_probe_docked():
+    out = p.decode_live_bytes(LIVE_P4_OUT)
+    assert out.probe_docked == [True, False] and round((out.probes_f[4] - 32) / 1.8, 1) == 25.7
+    assert p.decode_live_bytes(LIVE_BOTH_DOCKED).probe_docked == [True, True]
+
+
 def test_probe_battery():
     assert p.decode_live_bytes(LIVE).probe_battery == [100, 100]
     assert p.decode_live_bytes(LIVE_CHARGING).probe_battery == [100, 49]

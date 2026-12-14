@@ -5,7 +5,10 @@
   3 notifications 3 s apart, then a 30 s pause, until "Seen" is tapped, the
   Home Assistant app is opened, the "Stop alarm" button is pressed, the probe is
   pulled or alerts are switched off (max 30 minutes).
-* Pit temperature off target for N minutes (only while the controller regulates)
+* Pit temperature off target for N minutes (only while the controller regulates,
+  and not while the lid is open or the pit is recovering from it)
+* Probe enters / leaves the stall
+* Cook finished, with a short summary
 * Controller offline for N minutes
 """
 
@@ -21,6 +24,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.util import dt as dt_util
 
 from .const import (
     ACTION_SEEN_PREFIX,
@@ -28,6 +32,7 @@ from .const import (
     DEFAULT_OFFLINE_MINUTES,
     DEFAULT_PIT_DEVIATION,
     DEFAULT_PIT_DEVIATION_MINUTES,
+    EVENT_COOK_FINISHED,
     MEAT_PROBES,
     OPT_LIVE_ACTIVITY_TARGET,
     OPT_NEAR_DONE_OFFSET,
@@ -57,6 +62,14 @@ def _fmt(value: float | None) -> str:
     return "–" if value is None else f"{value:.1f}"
 
 
+def _hhmm(ts: float | None) -> str:
+    return dt_util.as_local(dt_util.utc_from_timestamp(ts)).strftime("%H:%M") if ts else "–"
+
+
+def _duration(minutes: int) -> str:
+    return f"{minutes // 60} h {minutes % 60:02d} min"
+
+
 class AlertManager:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry, runtime: InkbirdRuntime) -> None:
         self.hass = hass
@@ -65,6 +78,7 @@ class AlertManager:
         self._unsubs: list[Callable[[], None]] = []
         self._near_latched = [False] * MEAT_PROBES
         self._done_latched = [False] * MEAT_PROBES
+        self._stalled = [False] * MEAT_PROBES
         self._done_tasks: list[asyncio.Task | None] = [None] * MEAT_PROBES
         self._seen: dict[str, asyncio.Event] = {}
         self._pit_armed = False
@@ -98,6 +112,7 @@ class AlertManager:
         )
         # Opening the HA app (e.g. by tapping the notification) also counts as seen
         self._unsubs.append(self.hass.bus.async_listen("ios.became_active", self._on_app_open))
+        self._unsubs.append(self.hass.bus.async_listen(EVENT_COOK_FINISHED, self._on_cook_finished))
 
     async def async_stop(self) -> None:
         for unsub in self._unsubs:
@@ -127,6 +142,23 @@ class AlertManager:
     def _on_app_open(self, event: Event) -> None:
         self.stop_alarms()
 
+    @callback
+    def _on_cook_finished(self, event: Event) -> None:
+        if not self.runtime.alerts_enabled:
+            return
+        d = event.data
+        parts = [_duration(int(d.get("duration_min") or 0))]
+        if d.get("preset"):
+            parts.append(str(d["preset"]))
+        for n, p in (d.get("probes") or {}).items():
+            text = f"P{n} max {_fmt(p.get('max'))} °C"
+            if p.get("stall_min"):
+                text += f" (stall {p['stall_min']} min)"
+            parts.append(text)
+        if d.get("lid_opened"):
+            parts.append(f"lid opened {d['lid_opened']}×")
+        self._fire("📒 Cook finished", " · ".join(parts), critical=False, tag="inkbird_cook", phones_only=True)
+
     # --- evaluation -------------------------------------------------------
     @callback
     def _tick(self, _now: Any) -> None:
@@ -153,9 +185,11 @@ class AlertManager:
                 self._done_latched[i] = False
             if not self._near_latched[i] and target - offset <= temp < target:
                 self._near_latched[i] = True
+                eta = rt.coordinator.analyzer.probes[i].eta
                 self._fire(
                     f"⏳ Probe {i + 1} almost done",
-                    f"{_fmt(temp)} °C, target {target:.0f} °C",
+                    f"{_fmt(temp)} °C, target {target:.0f} °C"
+                    + (f", expected done at {_hhmm(eta)}" if eta else ""),
                     critical=False,
                     tag=f"inkbird_near_{i + 1}",
                 )
@@ -167,10 +201,35 @@ class AlertManager:
                         self.hass, self._done_alarm(i), f"inkbird_done_{i + 1}"
                     )
 
+        # stall begin / end
+        analyzer = rt.coordinator.analyzer
+        for i in range(MEAT_PROBES):
+            p = analyzer.probes[i]
+            if p.stalled and not self._stalled[i]:
+                self._fire(
+                    f"🐢 Probe {i + 1} is in the stall",
+                    f"{_fmt(p.last_temp)} °C and hardly rising for 30 min (since {_hhmm(p.stall_since)}). "
+                    "Time to wrap?",
+                    critical=False,
+                    tag=f"inkbird_stall_{i + 1}",
+                )
+            elif not p.stalled and self._stalled[i] and p.last_temp is not None:
+                self._fire(
+                    f"📈 Probe {i + 1} out of the stall",
+                    f"{_fmt(p.last_temp)} °C and rising again. Stall took "
+                    f"{round(p.stall_total(time.time()) / 60)} min.",
+                    critical=False,
+                    tag=f"inkbird_stall_{i + 1}",
+                    phones_only=True,
+                )
+            self._stalled[i] = p.stalled
+
         now = time.monotonic()
-        # pit deviation, only while the controller regulates
+        # pit deviation, only while the controller regulates and the lid is closed
         pit, pit_target = data.probe_c(0), data.grill_target_c
-        if pit is None or pit_target is None or not data.fan_on:
+        if analyzer.lid_open:
+            self._pit_bad_since = None
+        elif pit is None or pit_target is None or not data.fan_on:
             self._pit_armed = False
             self._pit_bad_since = None
             self._pit_alerted = False

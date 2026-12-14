@@ -83,3 +83,5 @@ REPEAT_BURST_GAP = 3      # ... 3 s apart ...
 REPEAT_PAUSE = 30         # ... then 30 s pause
 REPEAT_MAX_MINUTES = 30
 ACTION_SEEN_PREFIX = "INKBIRD_SEEN_"
+
+EVENT_COOK_FINISHED = "inkbird_isc029bw_cook_finished"

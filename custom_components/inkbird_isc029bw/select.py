@@ -35,6 +35,7 @@ class PresetSelect(InkbirdEntity, SelectEntity, RestoreEntity):
         last = await self.async_get_last_state()
         if last is not None and last.state in self._attr_options:
             self._attr_current_option = last.state
+        self.runtime.preset = None if self._attr_current_option == PRESET_NONE else self._attr_current_option
 
     @property
     def available(self) -> bool:
@@ -50,6 +51,7 @@ class PresetSelect(InkbirdEntity, SelectEntity, RestoreEntity):
 
     async def async_select_option(self, option: str) -> None:
         self._attr_current_option = option
+        self.runtime.preset = None if option == PRESET_NONE else option
         self.async_write_ha_state()
         preset = next((p for p in self.runtime.presets if p.name == option), None)
         if preset is None:

@@ -127,11 +127,31 @@
       },
       "probe_battery": {
         "name": "Probe {number} battery"
+      },
+      "probe_eta": {
+        "name": "Probe {number} done at"
+      },
+      "cook_log": {
+        "name": "Cook log",
+        "state": {
+          "cooking": "Cooking",
+          "finished": "Finished",
+          "none": "No cook yet"
+        }
       }
     },
     "binary_sensor": {
       "online": {
         "name": "Online"
+      },
+      "probe_stall": {
+        "name": "Probe {number} stall"
+      },
+      "lid_open": {
+        "name": "Lid open"
+      },
+      "probe_docked": {
+        "name": "Probe {number} in charger"
       }
     },
     "switch": {

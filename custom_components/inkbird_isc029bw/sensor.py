@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+from datetime import datetime
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -12,6 +14,7 @@ from homeassistant.components.sensor import (
 from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from . import InkbirdConfigEntry, InkbirdRuntime
 from .const import (
@@ -36,6 +39,8 @@ async def async_setup_entry(
     entities += [ProbeSensor(rt, i) for i in range(1, MEAT_PROBES + 1)]
     entities += [PitTargetSensor(rt), FanSpeedSensor(rt), SourceSensor(rt), RawSensor(rt)]
     entities += [ProbeBatterySensor(rt, i) for i in range(2)]
+    entities += [ProbeEtaSensor(rt, i) for i in range(MEAT_PROBES)]
+    entities += [CookLogSensor(rt)]
     async_add_entities(entities)
 
 
@@ -163,3 +168,73 @@ class ProbeBatterySensor(InkbirdEntity, SensorEntity):
     @property
     def native_value(self) -> int | None:
         return self.coordinator.data.probe_battery[self._index]
+
+
+def _local(ts: float | None) -> str | None:
+    if ts is None:
+        return None
+    return dt_util.as_local(dt_util.utc_from_timestamp(ts)).isoformat(timespec="minutes")
+
+
+class ProbeEtaSensor(InkbirdEntity, SensorEntity):
+    """Estimated time the probe reaches its target, from the rise over the last 20 minutes."""
+
+    _attr_translation_key = "probe_eta"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_icon = "mdi:timer-sand"
+
+    def __init__(self, rt: InkbirdRuntime, index: int) -> None:
+        super().__init__(rt, f"probe_{index + 1}_eta")
+        self._index = index
+        self._attr_translation_placeholders = {"number": str(index + 1)}
+
+    @property
+    def native_value(self) -> datetime | None:
+        eta = self.coordinator.analyzer.probes[self._index].eta
+        if eta is None:
+            return None
+        # whole minutes, so the state does not change on every frame
+        return dt_util.utc_from_timestamp(round(eta / 60) * 60)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"rise_per_hour": self.coordinator.analyzer.probes[self._index].rate_per_hour}
+
+
+class CookLogSensor(InkbirdEntity, SensorEntity):
+    """The running cook and the last 20 cooks. Stays available while the controller is off."""
+
+    _attr_translation_key = "cook_log"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = ["cooking", "finished", "none"]
+    _attr_icon = "mdi:notebook-outline"
+
+    def __init__(self, rt: InkbirdRuntime) -> None:
+        super().__init__(rt, "cook_log")
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def native_value(self) -> str:
+        an = self.coordinator.analyzer
+        return "cooking" if an.cook else ("finished" if an.log else "none")
+
+    @staticmethod
+    def _fmt(rec: dict[str, Any]) -> dict[str, Any]:
+        out = dict(rec)
+        out["start"] = _local(rec.get("start"))
+        if "end" in rec:
+            out["end"] = _local(rec.get("end"))
+        return out
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        an = self.coordinator.analyzer
+        current = an.current_cook(time.time())
+        return {
+            "current": None if current is None else self._fmt(current),
+            "last": self._fmt(an.log[0]) if an.log else None,
+            "history": [self._fmt(r) for r in an.log],
+        }

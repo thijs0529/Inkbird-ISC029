@@ -25,6 +25,13 @@ protocol) everywhere else, switching automatically. No Inkbird cloud needed whil
   - "probe done" is a **critical** alert on phones (iPhone: also in silent mode) and
     repeats 3× every 3 s, then pauses 30 s, until you tap **Seen**, open the Home
     Assistant app, press **Stop alarm**, or pull the probe (max 30 min)
+- **Time to done** per probe, from how fast the core temperature rises
+- **Stall detection** (e.g. brisket around 65–75 °C) with an alert, so you know when to wrap
+- **Lid open detection**: no false "pit off target" alert while the lid is open or the
+  pit recovers
+- **Cook log**: start, duration, preset, max core temperature and stall time of the last 20
+  cooks, plus a summary notification when a cook is finished
+- Wireless probes: **in charger** status
 - Optional **Live Activity** (iOS) / **Live Update** (Android) with all probes on the
   lock screen
 
@@ -70,6 +77,23 @@ On an iPhone, the **Seen** button appears when you long-press (or pull down) the
 notification. Allow *Critical alerts* and *Live Activities* for the Home Assistant app in
 iOS Settings.
 
+### Time to done, stall, lid and cook log
+
+All of this is worked out inside Home Assistant from the temperatures, no extra hardware:
+
+- **Probe N done at** – a timestamp, estimated from the rise over the last 20 minutes. It
+  appears about 10 minutes after the probe starts rising and is shown in the "almost done"
+  alert.
+- **Probe N stall** – on when a probe between 60 and 80 °C rises less than 2 °C in 30
+  minutes; off again when it rises 4 °C or more in 30 minutes. You get an alert at both.
+- **Lid open** – on when the pit drops 10 °C or more within 3 minutes, until it is back
+  within 5 °C of where it was (max 20 minutes). Pit deviation alerts pause meanwhile.
+- **Cook log** – a cook starts when a meat probe reads a temperature (wireless probes: out
+  of the charger) and is saved 10 minutes after the last probe is removed, or after the
+  controller has been off for 10 minutes. Cooks shorter than 10 minutes are not saved. The
+  last 20 cooks are in the `history` attribute; the event `inkbird_isc029bw_cook_finished`
+  carries the summary for your own automations.
+
 ### Presets
 
 **Configure → Cook presets**, one per line, `Name: pit / core` in °C:
@@ -92,6 +116,11 @@ probes.
 | Regulation | start / stop the controller's pit regulation |
 | Fan speed | % |
 | Probe 3 battery, Probe 4 battery | % of the wireless probes (also while charging in the controller) |
+| Probe 3 / 4 in charger | wireless probe sits in the controller's charger |
+| Probe 1–4 done at | estimated time the probe reaches its target |
+| Probe 1–4 stall | probe is in the stall |
+| Lid open | the lid is open or the pit is recovering from it |
+| Cook log | `cooking` / `finished` / `none`, with the current cook and the last 20 cooks |
 | Probe 1–4 target | core targets used for alerts and the Live Activity |
 | Preset | applies a preset |
 | Alerts | master switch for alerts and the Live Activity |
@@ -107,7 +136,8 @@ a CRC16/Modbus over the preceding bytes.
 
 - **Live frame** – Tuya DP 101 / BLE notify `FFF2`, 27 bytes: 5× probe (slot 1 = pit),
   byte 10 fan %, byte 11 regulation on, bytes 13–14 pit target, bytes 17 and 18 battery %
-  of the wireless probes 3 and 4, CRC. Bits `0x08` / `0x10` of byte 22 clear when a wired
+  of the wireless probes 3 and 4, bytes 19 and 20 are 1 while probe 3 / 4 sits in the
+  charger, CRC. Bits `0x08` / `0x10` of byte 22 clear when a wired
   probe is plugged into input 1 / 2.
 - **Settings frame** – Tuya DP 102 / BLE `FFF5`, 121 bytes: byte 0 regulation switch,
   bytes 11–12 pit target, CRC. Settings are changed by sending this frame back with the

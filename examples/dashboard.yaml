@@ -118,6 +118,22 @@ views:
             name: Probe 4 battery
             grid_options: { columns: 6 }
           - type: tile
+            entity: sensor.inkbird_isc_029bw_probe_1_done_at
+            name: Probe 1 done at
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: binary_sensor.inkbird_isc_029bw_probe_1_stall
+            name: Probe 1 stall
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: binary_sensor.inkbird_isc_029bw_lid_open
+            name: Lid open
+            grid_options: { columns: 6 }
+          - type: tile
+            entity: sensor.inkbird_isc_029bw_cook_log
+            name: Cook log
+            grid_options: { columns: 6 }
+          - type: tile
             entity: button.inkbird_isc_029bw_stop_alarm
             name: Stop alarm
             icon_tap_action: { action: perform-action, perform_action: button.press, target: { entity_id: button.inkbird_isc_029bw_stop_alarm } }

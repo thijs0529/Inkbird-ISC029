@@ -1,6 +1,9 @@
-"""Connectivity sensor for the Inkbird ISC-029BW."""
+"""Binary sensors for the Inkbird ISC-029BW."""
 
 from __future__ import annotations
+
+import time
+from typing import Any
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
@@ -9,8 +12,10 @@ from homeassistant.components.binary_sensor import (
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from . import InkbirdConfigEntry, InkbirdRuntime
+from .const import MEAT_PROBES
 from .entity import InkbirdEntity
 
 
@@ -19,7 +24,12 @@ async def async_setup_entry(
     entry: InkbirdConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    async_add_entities([OnlineSensor(entry.runtime_data)])
+    rt = entry.runtime_data
+    async_add_entities(
+        [OnlineSensor(rt), LidOpenSensor(rt)]
+        + [StallSensor(rt, i) for i in range(MEAT_PROBES)]
+        + [ProbeDockedSensor(rt, i) for i in range(2)]
+    )
 
 
 class OnlineSensor(InkbirdEntity, BinarySensorEntity):
@@ -37,3 +47,60 @@ class OnlineSensor(InkbirdEntity, BinarySensorEntity):
     @property
     def is_on(self) -> bool:
         return self.coordinator.data.available
+
+
+class StallSensor(InkbirdEntity, BinarySensorEntity):
+    """Meat probe in the stall: 60-80 °C and under 2 °C rise in 30 minutes."""
+
+    _attr_translation_key = "probe_stall"
+    _attr_icon = "mdi:turtle"
+
+    def __init__(self, rt: InkbirdRuntime, index: int) -> None:
+        super().__init__(rt, f"probe_{index + 1}_stall")
+        self._index = index
+        self._attr_translation_placeholders = {"number": str(index + 1)}
+
+    @property
+    def is_on(self) -> bool:
+        return self.coordinator.analyzer.probes[self._index].stalled
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        p = self.coordinator.analyzer.probes[self._index]
+        since = p.stall_since
+        return {
+            "since": None
+            if since is None
+            else dt_util.as_local(dt_util.utc_from_timestamp(since)).isoformat(timespec="minutes"),
+            "stall_minutes_this_cook": round(p.stall_total(time.time()) / 60),
+        }
+
+
+class LidOpenSensor(InkbirdEntity, BinarySensorEntity):
+    """Lid opened: pit dropped 10 °C or more within 3 minutes, until it has recovered."""
+
+    _attr_translation_key = "lid_open"
+    _attr_device_class = BinarySensorDeviceClass.OPENING
+
+    def __init__(self, rt: InkbirdRuntime) -> None:
+        super().__init__(rt, "lid_open")
+
+    @property
+    def is_on(self) -> bool:
+        return self.coordinator.analyzer.lid_open
+
+
+class ProbeDockedSensor(InkbirdEntity, BinarySensorEntity):
+    """Wireless probe 3 or 4 sits in the controller's charger."""
+
+    _attr_translation_key = "probe_docked"
+    _attr_device_class = BinarySensorDeviceClass.BATTERY_CHARGING
+
+    def __init__(self, rt: InkbirdRuntime, index: int) -> None:
+        super().__init__(rt, f"probe_{index + 3}_docked")
+        self._index = index
+        self._attr_translation_placeholders = {"number": str(index + 3)}
+
+    @property
+    def is_on(self) -> bool | None:
+        return self.coordinator.data.probe_docked[self._index]
