@@ -144,9 +144,12 @@ a CRC16/Modbus over the preceding bytes.
   fields changed and a fresh CRC.
 - **DP 103** – bit `0x400` set while the pit probe is unplugged.
 
-Writing over Wi-Fi is verified. Writing over Bluetooth (`FFF5`) is implemented the same
-way but has not been verified yet; with a Wi-Fi link present, Wi-Fi is always used for
-writes. Reports and pull requests welcome.
+Writing over Wi-Fi and over Bluetooth (`FFF5`) are both verified; with a Wi-Fi link
+present, Wi-Fi is used for writes.
+
+The controller itself has no alarm for the meat probes: changing the values in the settings
+frame that look like probe targets (bytes 13–22 and the five 7-byte blocks from byte 55)
+did not make it beep. That is why the probe targets and alerts live in Home Assistant.
 
 ## Credits
 
