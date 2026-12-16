@@ -11,18 +11,37 @@ import re
 PKG = pathlib.Path(__file__).resolve().parents[1] / "custom_components" / "inkbird_smoker"
 
 FROZEN = {
-    "online", "probe_{index + 1}_stall", "lid_open", "probe_{index + 3}_docked",
-    "stop_alarm", "pit_target_set", "probe_{index + 1}_target", "probe_{index + 1}_device_alarm",
-    "preset", "pit", "probe_{slot}", "pit_target", "fan_speed", "source", "raw",
-    "probe_{index + 3}_battery", "probe_{index + 1}_eta", "cook_log", "anti_overshoot_phase",
-    "regulation", "alerts", "anti_overshoot", "fixed_fan_speed", "fan_mode",
+    "online",
+    "probe_{index + 1}_stall",
+    "lid_open",
+    "probe_{index + 3}_docked",
+    "stop_alarm",
+    "pit_target_set",
+    "probe_{index + 1}_target",
+    "probe_{index + 1}_device_alarm",
+    "preset",
+    "pit",
+    "probe_{slot}",
+    "pit_target",
+    "fan_speed",
+    "source",
+    "raw",
+    "probe_{index + 3}_battery",
+    "probe_{index + 1}_eta",
+    "cook_log",
+    "anti_overshoot_phase",
+    "regulation",
+    "alerts",
+    "anti_overshoot",
+    "fixed_fan_speed",
+    "fan_mode",
 }
 
 
 def _keys():
     keys = set()
     for path in PKG.glob("*.py"):
-        for m in re.finditer(r'super\(\).__init__\(rt,\s*(.+?)\)\n', path.read_text()):
+        for m in re.finditer(r"super\(\).__init__\(rt,\s*(.+?)\)\n", path.read_text()):
             keys |= set(re.findall(r'f?"([^"]+)"', m.group(1)))
     return keys
 

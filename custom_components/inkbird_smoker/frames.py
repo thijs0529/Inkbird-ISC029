@@ -25,8 +25,8 @@ from __future__ import annotations
 import struct
 from dataclasses import dataclass, field
 
-F10_NONE = 6000          # "no probe" (600.0 °F)
-F10_ALARM_OFF = 0xFFFE   # ISC-027BW: alarm disabled
+F10_NONE = 6000  # "no probe" (600.0 °F)
+F10_ALARM_OFF = 0xFFFE  # ISC-027BW: alarm disabled
 
 
 def crc16_modbus(data: bytes) -> int:

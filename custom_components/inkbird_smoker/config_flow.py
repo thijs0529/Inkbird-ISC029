@@ -17,15 +17,17 @@ Every path ends with choosing where alerts are sent.
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant.components.bluetooth import (
     BluetoothServiceInfoBleak,
     async_discovered_service_info,
 )
 from homeassistant.config_entries import (
+    SOURCE_REAUTH,
+    SOURCE_RECONFIGURE,
     ConfigEntry,
     ConfigFlow,
     ConfigFlowResult,
@@ -54,9 +56,9 @@ from homeassistant.helpers.selector import (
 from .const import (
     ALERT_KINDS,
     CONF_BLE_ADDRESS,
-    CONF_MODEL,
     CONF_DEVICE_ID,
     CONF_LOCAL_KEY,
+    CONF_MODEL,
     CONF_PROTOCOL_VERSION,
     CONF_TUYA_ACCESS_ID,
     CONF_TUYA_ACCESS_SECRET,
@@ -148,7 +150,9 @@ def _alerts_schema(hass: HomeAssistant, current: dict[str, Any]) -> vol.Schema:
     targets = _notify_choices(hass)
     default_targets = current.get(OPT_NOTIFY_TARGETS)
     if default_targets is None:
-        default_targets = [c["value"] for c in targets if c["value"].startswith("notify.mobile_app_")]
+        default_targets = [
+            c["value"] for c in targets if c["value"].startswith("notify.mobile_app_")
+        ]
     live = current.get(OPT_LIVE_ACTIVITY_TARGET) or _NO_LIVE
     return vol.Schema(
         {
@@ -168,7 +172,9 @@ def _alerts_schema(hass: HomeAssistant, current: dict[str, Any]) -> vol.Schema:
 def _alert_kinds_schema(current: dict[str, Any]) -> vol.Schema:
     return vol.Schema(
         {
-            vol.Optional(OPT_ALERT_KINDS, default=list(current.get(OPT_ALERT_KINDS, ALERT_KINDS))): SelectSelector(
+            vol.Optional(
+                OPT_ALERT_KINDS, default=list(current.get(OPT_ALERT_KINDS, ALERT_KINDS))
+            ): SelectSelector(
                 SelectSelectorConfig(
                     options=ALERT_KINDS,
                     multiple=True,
@@ -261,7 +267,10 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
                     vol.Required(CONF_MODEL, default=default_model): SelectSelector(
                         SelectSelectorConfig(options=models, mode=SelectSelectorMode.LIST)
                     ),
-                    vol.Optional(CONF_BLE_ADDRESS, default=devices[1]["value"] if len(devices) > 1 else "auto"): SelectSelector(
+                    vol.Optional(
+                        CONF_BLE_ADDRESS,
+                        default=devices[1]["value"] if len(devices) > 1 else "auto",
+                    ): SelectSelector(
                         SelectSelectorConfig(options=devices, mode=SelectSelectorMode.DROPDOWN)
                     ),
                 }
@@ -288,6 +297,21 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     # --- Tuya cloud ---------------------------------------------------------
+    # --- reauthentication / reconfiguration ----------------------------------
+    async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
+        """The local key stopped working, e.g. after re-pairing in the app."""
+        self._data = dict(entry_data)
+        return self.async_show_menu(step_id="reauth_confirm", menu_options=["qr", "manual"])
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """New controller, new IP or new local key: keeps all entities and settings."""
+        self._data = dict(self._get_reconfigure_entry().data)
+        if not get_model(self._data.get(CONF_MODEL)).wifi:
+            return self.async_abort(reason="no_wifi_model")
+        return self.async_show_menu(step_id="reconfigure", menu_options=["qr", "cloud", "manual"])
+
     # --- Smart Life app login (QR code) --------------------------------------
     async def async_step_qr(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Ask for the app's user code, then show a QR code to scan with the app."""
@@ -298,7 +322,7 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._qr_token = await self.hass.async_add_executor_job(qr_start, self._user_code)
             except PermissionError:
                 errors["base"] = "qr_user_code"
-            except Exception:  # noqa: BLE001
+            except Exception:
                 _LOGGER.exception("Tuya QR login error")
                 errors["base"] = "cannot_connect"
             else:
@@ -320,7 +344,7 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
                 devices = await self.hass.async_add_executor_job(
                     qr_finish, self._qr_token, self._user_code
                 )
-            except Exception:  # noqa: BLE001
+            except Exception:
                 _LOGGER.exception("Tuya QR login error")
                 devices, errors["base"] = None, "cannot_connect"
             if devices is None:
@@ -329,7 +353,7 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
                     self._qr_token = await self.hass.async_add_executor_job(
                         qr_start, self._user_code
                     )
-                except Exception:  # noqa: BLE001
+                except Exception:
                     _LOGGER.debug("Could not refresh the QR code", exc_info=True)
             elif not devices:
                 errors["base"] = "no_devices_app"
@@ -366,7 +390,7 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
                 )
             except PermissionError:
                 errors["base"] = "cloud_auth"
-            except Exception:  # noqa: BLE001
+            except Exception:
                 _LOGGER.exception("Tuya cloud error")
                 errors["base"] = "cannot_connect"
             else:
@@ -409,7 +433,9 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
                     vol.Required(CONF_DEVICE_ID): SelectSelector(
                         SelectSelectorConfig(
                             options=[
-                                SelectOptionDict(value=d.device_id, label=f"{d.name} ({d.device_id})")
+                                SelectOptionDict(
+                                    value=d.device_id, label=f"{d.name} ({d.device_id})"
+                                )
                                 for d in self._cloud_devices
                             ]
                         )
@@ -464,7 +490,9 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
                 {
                     vol.Required(CONF_HOST, default=defaults.get(CONF_HOST, "")): str,
                     vol.Required(CONF_DEVICE_ID, default=defaults.get(CONF_DEVICE_ID, "")): str,
-                    vol.Required(CONF_LOCAL_KEY, default=defaults.get(CONF_LOCAL_KEY, "")): str,
+                    vol.Required(
+                        CONF_LOCAL_KEY, default=defaults.get(CONF_LOCAL_KEY, "")
+                    ): TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD)),
                     vol.Required(
                         CONF_PROTOCOL_VERSION,
                         default=defaults.get(CONF_PROTOCOL_VERSION, DEFAULT_PROTOCOL_VERSION),
@@ -480,12 +508,28 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         if self.unique_id is None:
             await self.async_set_unique_id(
-                self._data.get(CONF_BLE_ADDRESS) or f"ble_{self._data.get(CONF_MODEL, DEFAULT_MODEL)}"
+                self._data.get(CONF_BLE_ADDRESS)
+                or f"ble_{self._data.get(CONF_MODEL, DEFAULT_MODEL)}"
             )
             self._abort_if_unique_id_configured()
         return await self.async_step_alerts()
 
     async def _finish_device(self) -> ConfigFlowResult:
+        if self.source in (SOURCE_REAUTH, SOURCE_RECONFIGURE):
+            # same entry and unique_id, so all entities and history stay
+            entry = (
+                self._get_reauth_entry()
+                if self.source == SOURCE_REAUTH
+                else self._get_reconfigure_entry()
+            )
+            return self.async_update_reload_and_abort(
+                entry,
+                data_updates={
+                    k: self._data[k]
+                    for k in (CONF_HOST, CONF_DEVICE_ID, CONF_LOCAL_KEY, CONF_PROTOCOL_VERSION)
+                    if k in self._data
+                },
+            )
         if self.unique_id is None:
             await self.async_set_unique_id(self._data[CONF_DEVICE_ID])
             self._abort_if_unique_id_configured(updates={CONF_HOST: self._data.get(CONF_HOST)})
@@ -554,22 +598,37 @@ class InkbirdOptionsFlow(OptionsFlow):
 
         def num(lo: float, hi: float, unit: str) -> NumberSelector:
             return NumberSelector(
-                NumberSelectorConfig(min=lo, max=hi, step=1, unit_of_measurement=unit, mode=NumberSelectorMode.BOX)
+                NumberSelectorConfig(
+                    min=lo, max=hi, step=1, unit_of_measurement=unit, mode=NumberSelectorMode.BOX
+                )
             )
 
         return self.async_show_form(
             step_id="thresholds",
             data_schema=vol.Schema(
                 {
-                    vol.Required(OPT_NEAR_DONE_OFFSET, default=o.get(OPT_NEAR_DONE_OFFSET, DEFAULT_NEAR_DONE_OFFSET)): num(1, 20, "°C"),
-                    vol.Required(OPT_PIT_DEVIATION, default=o.get(OPT_PIT_DEVIATION, DEFAULT_PIT_DEVIATION)): num(5, 50, "°C"),
-                    vol.Required(OPT_PIT_DEVIATION_MINUTES, default=o.get(OPT_PIT_DEVIATION_MINUTES, DEFAULT_PIT_DEVIATION_MINUTES)): num(1, 30, "min"),
-                    vol.Required(OPT_OFFLINE_MINUTES, default=o.get(OPT_OFFLINE_MINUTES, DEFAULT_OFFLINE_MINUTES)): num(1, 30, "min"),
+                    vol.Required(
+                        OPT_NEAR_DONE_OFFSET,
+                        default=o.get(OPT_NEAR_DONE_OFFSET, DEFAULT_NEAR_DONE_OFFSET),
+                    ): num(1, 20, "°C"),
+                    vol.Required(
+                        OPT_PIT_DEVIATION, default=o.get(OPT_PIT_DEVIATION, DEFAULT_PIT_DEVIATION)
+                    ): num(5, 50, "°C"),
+                    vol.Required(
+                        OPT_PIT_DEVIATION_MINUTES,
+                        default=o.get(OPT_PIT_DEVIATION_MINUTES, DEFAULT_PIT_DEVIATION_MINUTES),
+                    ): num(1, 30, "min"),
+                    vol.Required(
+                        OPT_OFFLINE_MINUTES,
+                        default=o.get(OPT_OFFLINE_MINUTES, DEFAULT_OFFLINE_MINUTES),
+                    ): num(1, 30, "min"),
                 }
             ),
         )
 
-    async def async_step_presets(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+    async def async_step_presets(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
             if parse_presets(user_input[OPT_PRESETS]):
@@ -580,7 +639,8 @@ class InkbirdOptionsFlow(OptionsFlow):
             data_schema=vol.Schema(
                 {
                     vol.Required(
-                        OPT_PRESETS, default=self.config_entry.options.get(OPT_PRESETS, DEFAULT_PRESETS)
+                        OPT_PRESETS,
+                        default=self.config_entry.options.get(OPT_PRESETS, DEFAULT_PRESETS),
                     ): TextSelector(TextSelectorConfig(multiline=True))
                 }
             ),

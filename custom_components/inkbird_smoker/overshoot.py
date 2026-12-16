@@ -142,7 +142,11 @@ class OvershootGuard:
             elif now - self._last_step >= STEP_INTERVAL:
                 rise = self.rise_per_min(now)
                 if rise is not None and rise <= MAX_RISE:
-                    base = self.controller_target if self.controller_target is not None else t - self.offset
+                    base = (
+                        self.controller_target
+                        if self.controller_target is not None
+                        else t - self.offset
+                    )
                     self.controller_target = min(t, base + STEP)
                     self._last_step = now
                     if self.controller_target >= t:

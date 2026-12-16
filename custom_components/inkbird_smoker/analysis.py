@@ -11,31 +11,31 @@ from dataclasses import dataclass, field
 from typing import Any
 
 # --- tuning ---------------------------------------------------------------
-SAMPLE_EVERY = 15            # s; Bluetooth sends many frames, keep one per 15 s
-HISTORY = 45 * 60            # s of probe history kept per probe
+SAMPLE_EVERY = 15  # s; Bluetooth sends many frames, keep one per 15 s
+HISTORY = 45 * 60  # s of probe history kept per probe
 
-ETA_WINDOW = 20 * 60         # s of history used for the rate / time to done
-ETA_MIN_SPAN = 8 * 60        # s of data needed before an estimate is given
-ETA_MIN_RATE = 1.0           # °C per hour; slower than this = no estimate
-ETA_MAX = 24 * 3600          # s; never estimate further ahead than this
+ETA_WINDOW = 20 * 60  # s of history used for the rate / time to done
+ETA_MIN_SPAN = 8 * 60  # s of data needed before an estimate is given
+ETA_MIN_RATE = 1.0  # °C per hour; slower than this = no estimate
+ETA_MAX = 24 * 3600  # s; never estimate further ahead than this
 
-STALL_WINDOW = 30 * 60       # s
-STALL_MIN_SPAN = 25 * 60     # s of data needed to call a stall
-STALL_MIN_TEMP = 60.0        # °C
-STALL_MAX_TEMP = 80.0        # °C
-STALL_ENTER_RISE = 2.0       # °C or less rise over STALL_WINDOW = stall
-STALL_EXIT_RISE = 4.0        # °C or more rise over STALL_WINDOW = stall over
-STALL_EXIT_TEMP = 82.0       # °C; above this the stall is over anyway
+STALL_WINDOW = 30 * 60  # s
+STALL_MIN_SPAN = 25 * 60  # s of data needed to call a stall
+STALL_MIN_TEMP = 60.0  # °C
+STALL_MAX_TEMP = 80.0  # °C
+STALL_ENTER_RISE = 2.0  # °C or less rise over STALL_WINDOW = stall
+STALL_EXIT_RISE = 4.0  # °C or more rise over STALL_WINDOW = stall over
+STALL_EXIT_TEMP = 82.0  # °C; above this the stall is over anyway
 
-LID_WINDOW = 3 * 60          # s; a drop within this time counts
-LID_DROP = 10.0              # °C drop of the pit
-LID_MIN_PIT = 60.0           # °C; ignore while the pit is still heating up
-LID_RECOVERED = 5.0          # °C below the pre-drop pit temperature = closed again
-LID_MAX = 20 * 60            # s; give up waiting for recovery after this
+LID_WINDOW = 3 * 60  # s; a drop within this time counts
+LID_DROP = 10.0  # °C drop of the pit
+LID_MIN_PIT = 60.0  # °C; ignore while the pit is still heating up
+LID_RECOVERED = 5.0  # °C below the pre-drop pit temperature = closed again
+LID_MAX = 20 * 60  # s; give up waiting for recovery after this
 
-COOK_END_AFTER = 10 * 60     # s without any meat probe = cook finished
-COOK_MIN = 10 * 60           # s; shorter "cooks" (a quick probe test) are not logged
-COOK_LOG_MAX = 20            # cooks kept in the log
+COOK_END_AFTER = 10 * 60  # s without any meat probe = cook finished
+COOK_MIN = 10 * 60  # s; shorter "cooks" (a quick probe test) are not logged
+COOK_LOG_MAX = 20  # cooks kept in the log
 
 
 def _slope(points: list[tuple[float, float]]) -> float | None:
@@ -58,7 +58,7 @@ class ProbeState:
     eta: float | None = None
     stalled: bool = False
     stall_since: float | None = None
-    stall_seconds: float = 0.0       # total in the current cook, finished stalls
+    stall_seconds: float = 0.0  # total in the current cook, finished stalls
     max_temp: float | None = None
     last_temp: float | None = None
 
@@ -73,7 +73,7 @@ class CookAnalyzer:
     def __init__(self, meat_slots: int = 4) -> None:
         self.meat_slots = meat_slots
         self.probes = [ProbeState() for _ in range(meat_slots)]
-        self._pit: deque = deque()          # (ts, °C), last LID_WINDOW
+        self._pit: deque = deque()  # (ts, °C), last LID_WINDOW
         self.lid_open = False
         self.lid_since: float | None = None
         self._lid_ref: float | None = None  # pit temp before the drop
@@ -109,7 +109,9 @@ class CookAnalyzer:
         return False
 
     # ------------------------------------------------------------------
-    def _update_probe(self, p: ProbeState, now: float, temp: float | None, target: float | None) -> None:
+    def _update_probe(
+        self, p: ProbeState, now: float, temp: float | None, target: float | None
+    ) -> None:
         if temp is None:
             if p.samples:
                 p.samples.clear()
@@ -285,6 +287,8 @@ class CookAnalyzer:
         self._pit_sum = data.get("pit_sum") or 0.0
         self._pit_n = data.get("pit_n") or 0
         self.lid_count = data.get("lid_count") or 0
-        for p, s, m in zip(self.probes, data.get("stall_seconds") or [], data.get("max_temp") or []):
+        for p, s, m in zip(
+            self.probes, data.get("stall_seconds") or [], data.get("max_temp") or [], strict=False
+        ):
             p.stall_seconds = s or 0.0
             p.max_temp = m

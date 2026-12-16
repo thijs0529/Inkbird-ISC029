@@ -32,8 +32,8 @@ CONF_USER_CODE = "user_code"  # Smart Life app user code (QR login)
 # fan mode (models with a fixed fan speed setting)
 FAN_AUTO, FAN_FIXED, FAN_OFF = "automatic", "fixed", "off"
 FAN_MODES = [FAN_AUTO, FAN_FIXED, FAN_OFF]
-OPT_NOTIFY_TARGETS = "notify_targets"        # list of "notify.xyz" services / notify entities
-OPT_CRITICAL_TARGETS = "critical_targets"    # subset that gets critical (iOS) / alarm (Android)
+OPT_NOTIFY_TARGETS = "notify_targets"  # list of "notify.xyz" services / notify entities
+OPT_CRITICAL_TARGETS = "critical_targets"  # subset that gets critical (iOS) / alarm (Android)
 OPT_LIVE_ACTIVITY_TARGET = "live_activity_target"
 OPT_NEAR_DONE_OFFSET = "near_done_offset"
 OPT_PIT_DEVIATION = "pit_deviation"
@@ -63,13 +63,13 @@ Tri-tip: 110 / 54"""
 PRESET_NONE = "None"
 
 # --- Tuya datapoints (reverse engineered, see README) -------------------------
-DP_LIVE = "101"      # base64, 27 bytes: probe temps, grill target, fan, CRC16
+DP_LIVE = "101"  # base64, 27 bytes: probe temps, grill target, fan, CRC16
 DP_SETTINGS = "102"  # base64, 121 bytes: settings incl. fan switch + grill target
-DP_STATE = "103"     # int, bit flags
+DP_STATE = "103"  # int, bit flags
 DP_ALL = [DP_LIVE, DP_SETTINGS, DP_STATE, "109", "110", "113"]
 GRILL_UNPLUGGED_BIT = 0x0400  # DP 103 bit set while the pit probe (slot 1) is out
 
-PROBE_COUNT = 5      # slot 1 = pit/grill probe, slots 2-5 = meat probes 1-4
+PROBE_COUNT = 5  # slot 1 = pit/grill probe, slots 2-5 = meat probes 1-4
 MEAT_PROBES = 4
 
 HEARTBEAT_INTERVAL = 10
@@ -84,9 +84,9 @@ SOURCE_WIFI = "wifi"
 SOURCE_OFFLINE = "offline"
 
 # --- alerts -----------------------------------------------------------------
-REPEAT_BURST = 3          # done-alert: 3 notifications ...
-REPEAT_BURST_GAP = 3      # ... 3 s apart ...
-REPEAT_PAUSE = 30         # ... then 30 s pause
+REPEAT_BURST = 3  # done-alert: 3 notifications ...
+REPEAT_BURST_GAP = 3  # ... 3 s apart ...
+REPEAT_PAUSE = 30  # ... then 30 s pause
 REPEAT_MAX_MINUTES = 30
 ACTION_SEEN_PREFIX = "INKBIRD_SEEN_"
 

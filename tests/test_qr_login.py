@@ -26,8 +26,15 @@ def tuya(monkeypatch):
         def login_result(self, token, client_id, user_code):
             if token != "SCANNED":
                 return False, {"success": False}
-            return True, {"t": 1, "uid": "u", "expire_time": 7200, "access_token": "a",
-                          "refresh_token": "r", "terminal_id": "term", "endpoint": "https://x"}
+            return True, {
+                "t": 1,
+                "uid": "u",
+                "expire_time": 7200,
+                "access_token": "a",
+                "refresh_token": "r",
+                "terminal_id": "term",
+                "endpoint": "https://x",
+            }
 
     class Dev:
         def __init__(self, **kw):
@@ -40,7 +47,13 @@ def tuya(monkeypatch):
 
         def update_device_cache(self):
             self.device_map = {
-                "a": Dev(id="a", name="ISC-029-BW", local_key="k1", category="mzj", product_name="ISC-029-BW"),
+                "a": Dev(
+                    id="a",
+                    name="ISC-029-BW",
+                    local_key="k1",
+                    category="mzj",
+                    product_name="ISC-029-BW",
+                ),
                 "b": Dev(id="b", name="Lamp", local_key="k2", category="dj", product_name="Bulb"),
             }
 
@@ -64,10 +77,33 @@ def test_qr_flow(tuya):
     assert mod.qr_finish("TOKEN", "ABC123") is None  # not scanned yet
     devices = mod.qr_finish("SCANNED", "ABC123")
     assert [(d.device_id, d.local_key) for d in devices] == [("a", "k1")]  # lamp skipped
-    assert calls["manager"] == ("term", "https://x", ["access_token", "expire_time", "refresh_token", "t", "uid"])
+    assert calls["manager"] == (
+        "term",
+        "https://x",
+        ["access_token", "expire_time", "refresh_token", "t", "uid"],
+    )
 
 
 def test_qr_bad_user_code(tuya):
     mod, _ = tuya
     with pytest.raises(PermissionError):
         mod.qr_start("bad")
+
+
+def test_wrong_local_key_triggers_reauth_once(tuya):
+    mod, _ = tuya
+    calls = []
+    link = mod.TuyaLink(
+        "id",
+        "1.2.3.4",
+        "key",
+        "3.5",
+        on_dps=lambda d: None,
+        on_available=lambda a: None,
+        on_auth_failure=lambda: calls.append(1),
+    )
+    for _ in range(5):
+        assert link._handle({"Err": "914", "Error": "Check device key or version"}) is False
+    assert calls == [1]  # after 3 failures, only once
+    link._handle({"dps": {"101": "x"}})  # works again: counter reset
+    assert link._key_errors == 0

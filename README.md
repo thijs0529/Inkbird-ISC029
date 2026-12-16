@@ -25,6 +25,16 @@ and only creates what that model has.
 Inkbird smoker fan controller / BBQ temperature controller for Kamado Joe, Big Green Egg,
 Primo, Vision Grill, Weber and other kamado and charcoal grills.</sub>
 
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=thijs0529&repository=Inkbird-Smoker-Controller&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open in HACS"></a>
+  <a href="https://my.home-assistant.io/redirect/config_flow_start/?domain=inkbird_smoker"><img src="https://my.home-assistant.io/badges/config_flow_start.svg" alt="Add integration"></a>
+</p>
+
+**Contents** — [Features](#-features) · [Models](#-supported-models) ·
+[Installation](#-installation) · [Updates](#-updates) · [Connecting](#-connecting-your-model) ·
+[Alerts](#-alerts--presets) · [Entities](#-entities) · [FAQ](#-faq--troubleshooting) ·
+[Roadmap](#%EF%B8%8F-roadmap) · [Changelog](CHANGELOG.md)
+
 ---
 
 ## ✨ Features
@@ -69,13 +79,15 @@ ISC-007BW: Wi-Fi is new and **untested on real hardware** — it is built on the
 published by [tuya-local](https://github.com/make-all/tuya-local).
 
 🧪 = works on paper, not yet confirmed on hardware. Own one? Open an
-[issue](https://github.com/thijs0529/Inkbird-Smoker-Controller/issues) with the **Raw data** sensor.
+[test report](https://github.com/thijs0529/Inkbird-Smoker-Controller/issues/new/choose) with the **diagnostics** file.
 
 💬 Questions and experiences: [Home Assistant forum topic](https://community.home-assistant.io/t/inkbird-smoker-controller-local-integration-for-isc-029bw-isc-028-bw-isc-027bw-and-isc-007bw-hacs/1040013)
 
 ---
 
 ## 📦 Installation
+
+Click **Open in HACS** above, or manually:
 
 1. HACS → **⋮ → Custom repositories**
 2. URL `thijs0529/Inkbird-Smoker-Controller`, category **Integration** → **Add**
@@ -370,11 +382,80 @@ Temperatures °F × 10, little endian, `6000` = no probe, CRC16/Modbus at the en
 
 ---
 
+## ❓ FAQ & troubleshooting
+
+<details>
+<summary><b>The controller is not found over Bluetooth</b></summary>
+
+<br>
+
+- Close the INKBIRD / Smart Life app: the controller allows **one** Bluetooth connection.
+- Home Assistant needs a **connectable** Bluetooth adapter or an
+  [ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy.html) with
+  `active: true` within ~10 m. **Shelly** devices scan passively and cannot connect.
+- Add it manually: **Add integration → Inkbird Smoker Controller** and pick the model.
+
+</details>
+
+<details>
+<summary><b>"Log in again" / it stopped working after re-pairing in the app</b></summary>
+
+<br>
+
+Re-pairing gives the controller a new local key. Home Assistant shows **Re-authenticate**
+by itself: log in again with the Smart Life app (QR code). Entities and settings stay.
+For a new controller or IP address use **⋮ → Reconfigure**.
+
+</details>
+
+<details>
+<summary><b>Never choose "erase data" when removing it from Smart Life</b></summary>
+
+<br>
+
+On an ISC-029BW this wiped the controller's configuration (blank display, no fan control).
+Just remove the device without erasing, or re-pair it directly.
+
+</details>
+
+<details>
+<summary><b>Pit target or regulation can't be changed over Bluetooth only (029 / 028)</b></summary>
+
+<br>
+
+These models only send their settings over Wi-Fi. Connect Wi-Fi once (Smart Life login);
+after that it also works over Bluetooth.
+
+</details>
+
+<details>
+<summary><b>The pit overshoots the target</b></summary>
+
+<br>
+
+Light only a little charcoal and keep the top vent small — no controller can take back heat
+that is already in the fire. ISC-027BW: try **Anti-overshoot** (experimental).
+
+</details>
+
+<details>
+<summary><b>Reporting a problem or testing a new model</b></summary>
+
+<br>
+
+Download the diagnostics (**Settings → Devices & services → Inkbird Smoker Controller →
+⋮ → Download diagnostics** — secrets are removed) and attach it to a
+[bug report or test report](https://github.com/thijs0529/Inkbird-Smoker-Controller/issues/new/choose).
+
+</details>
+
+---
+
 ## 🗺️ Roadmap
 
 - [ ] ISC-029BW: probe alarm in the controller (find where the app stores it)
 - [ ] ISC-029BW: full control over Bluetooth only
-- [ ] Confirm ISC-028-BW and ISC-007BW with Raw data from owners
+- [ ] Confirm ISC-028-BW and ISC-007BW with diagnostics from owners
 - [ ] Wi-Fi for the ISC-027BW (Tuya-based too) — needs a data log from an owner
 - [ ] Confirm ISC-007BW over Wi-Fi and its fixed fan speed on real hardware
 - [ ] Fixed (manual) fan speed for the other models

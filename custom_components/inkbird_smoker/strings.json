@@ -75,6 +75,23 @@
       "qr_scan": {
         "title": "Scan the QR code",
         "description": "In the **Smart Life** / **Tuya Smart** app tap the scan icon (top right on **Home** or **Me**), scan this code and confirm the login. Then press **Submit**. The login is only used to read the controller's device ID and local key; nothing is stored."
+      },
+      "reauth_confirm": {
+        "title": "Log in again",
+        "description": "The controller no longer accepts its local key, usually because it was re-paired in the app. Log in again to fetch the new key; all entities and settings are kept.",
+        "menu_options": {
+          "qr": "Smart Life app login (QR code)",
+          "manual": "Enter the new local key"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure",
+        "description": "New controller, new IP address or new local key? All entities, history and settings are kept.",
+        "menu_options": {
+          "qr": "Smart Life app login (QR code)",
+          "cloud": "Tuya IoT developer project",
+          "manual": "Enter IP address, device ID and local key"
+        }
       }
     },
     "error": {
@@ -89,7 +106,10 @@
     },
     "abort": {
       "already_configured": "This controller is already configured.",
-      "not_supported": "This Bluetooth device is not a supported Inkbird smoker controller."
+      "not_supported": "This Bluetooth device is not a supported Inkbird smoker controller.",
+      "reauth_successful": "Logged in again, the controller is connected.",
+      "reconfigure_successful": "Updated, the controller is connected.",
+      "no_wifi_model": "This model is connected over Bluetooth only; there is nothing to reconfigure."
     }
   },
   "options": {

@@ -24,7 +24,12 @@ def _load():
 
 def test_1_1_entry_is_upgraded_without_losing_settings():
     mig, const = _load()
-    data = {"host": "192.168.2.26", "device_id": "abc", "local_key": "secret", "protocol_version": "3.5"}
+    data = {
+        "host": "192.168.2.26",
+        "device_id": "abc",
+        "local_key": "secret",
+        "protocol_version": "3.5",
+    }
     options = {"notify_targets": ["notify.mobile_app_x"], "near_done_offset": 7}
     new_data, new_options, version, minor = mig.migrate(1, 1, data, options)
     assert (version, minor) == (mig.CONFIG_VERSION, mig.CONFIG_MINOR_VERSION)
@@ -39,5 +44,9 @@ def test_current_entry_unchanged_and_newer_refused():
     mig, _ = _load()
     data, options = {"model": "isc027bw"}, {"alert_kinds": ["done"]}
     assert mig.migrate(mig.CONFIG_VERSION, mig.CONFIG_MINOR_VERSION, data, options) == (
-        data, options, mig.CONFIG_VERSION, mig.CONFIG_MINOR_VERSION)
+        data,
+        options,
+        mig.CONFIG_VERSION,
+        mig.CONFIG_MINOR_VERSION,
+    )
     assert mig.migrate(mig.CONFIG_VERSION + 1, 0, data, options) is None

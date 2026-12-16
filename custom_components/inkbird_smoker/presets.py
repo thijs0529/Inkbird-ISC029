@@ -5,7 +5,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-_LINE = re.compile(r"^\s*(?P<name>[^:]+?)\s*:\s*(?P<pit>\d+(?:[.,]\d+)?)\D+(?P<core>\d+(?:[.,]\d+)?)")
+_LINE = re.compile(
+    r"^\s*(?P<name>[^:]+?)\s*:\s*(?P<pit>\d+(?:[.,]\d+)?)\D+(?P<core>\d+(?:[.,]\d+)?)"
+)
 
 
 @dataclass(frozen=True)

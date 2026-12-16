@@ -1,0 +1,53 @@
+# Changelog
+
+All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
+and settings are kept across updates (see README → Updates).
+
+## 3.8.0
+- 🩺 **Download diagnostics** (Settings → Devices & services → ⋮): all raw data, with the
+  local key, IP, device ID and Bluetooth address removed
+- 🔑 **Re-authentication**: when the controller rejects its local key (e.g. after re-pairing
+  in the app), Home Assistant asks you to log in again — entities and settings are kept
+- 🔁 **Reconfigure**: new controller, IP address or local key without losing anything
+- 🔒 Local key field is masked in the setup screens
+- 🧹 Code check (ruff) and formatting in CI; issue templates; contributing guide
+
+## 3.7.0
+- 💨 Clear split between **Automatic regulation** and **Fixed speed (no regulation)**
+- *Regulation* → **Automatic regulation**, *Fan speed* → **Fan output**
+- ISC-007BW over Wi-Fi: **Fan mode** select (Automatic · Fixed speed · Off) — 🧪 untested
+
+## 3.6.0
+- 📶 **ISC-007BW over Wi-Fi** incl. fixed fan speed, from tuya-local's data points — 🧪 untested
+- Smart Life login also finds controllers that were renamed in the app
+
+## 3.5.0
+- 🔄 Safe updates: automatic settings migration, unique_id guard test, auto-update example
+
+## 3.4.0
+- 📱 **Smart Life app login (QR code)** — no Tuya developer account needed
+
+## 3.3.0
+- 🌍 Alert texts in Home Assistant's language (English, Dutch)
+- 📣 Event `inkbird_smoker_alert` for every alert
+- 🇳🇱 Dutch setup and configuration screens
+- 🐛 Fix: repeating "probe done" alarm (3.2.0)
+
+## 3.2.0
+- ☑️ **Alert types**: choose which alerts are sent, separate from where they go
+
+## 3.1.0
+- 📉 Experimental **anti-overshoot** for the ISC-027BW
+
+## 3.0.0 / 3.0.1
+- New integration domain `inkbird_smoker`; repository renamed to Inkbird-Smoker-Controller
+
+## 2.0.0
+- 🔥 **Multi-model**: ISC-029BW, ISC-028-BW, ISC-027BW, ISC-007BW, detected automatically
+
+## 1.2.0
+- ⏱️ Time to done, 🧱 stall detection, 🚪 lid-open detection, 📒 cook log
+
+## 1.1.x
+- First releases for the ISC-029BW: Bluetooth + Wi-Fi, alerts, presets, Live Activity,
+  battery and charger status of the wireless probes

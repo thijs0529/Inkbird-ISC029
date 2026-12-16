@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 💬 Questions and ideas
+    url: https://github.com/thijs0529/Inkbird-Smoker-Controller/discussions
+    about: Ask a question or share an idea
+  - name: 🏠 Home Assistant forum topic
+    url: https://community.home-assistant.io/t/inkbird-smoker-controller-local-integration-for-isc-029bw-isc-028-bw-isc-027bw-and-isc-007bw-hacs/1040013
+    about: Experiences, dashboards and cooks

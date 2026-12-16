@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import logging
 import time
 from collections.abc import Callable
-from datetime import timedelta
 from dataclasses import dataclass, field
+from datetime import timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -18,41 +19,40 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
-from . import dps007
+from . import dps007, frames
 from .analysis import CookAnalyzer
-from .overshoot import OvershootGuard
 from .ble import InkbirdBle
-from . import frames
-from .models import FAMILY_FFF3, FAMILY_ISC007, FAMILY_TUYA_FRAMES, Model, get_model
 from .const import (
-    FAN_AUTO,
-    FAN_FIXED,
-    FAN_OFF,
     CONF_BLE_ADDRESS,
-    CONF_MODEL,
-    EVENT_COOK_FINISHED,
-    MEAT_PROBES,
     CONF_DEVICE_ID,
     CONF_LOCAL_KEY,
+    CONF_MODEL,
     CONF_PROTOCOL_VERSION,
     DEFAULT_PROTOCOL_VERSION,
     DOMAIN,
     DP_LIVE,
     DP_SETTINGS,
     DP_STATE,
+    EVENT_COOK_FINISHED,
+    FAN_AUTO,
+    FAN_FIXED,
+    FAN_OFF,
     GRILL_UNPLUGGED_BIT,
+    MEAT_PROBES,
     PROBE_COUNT,
     SOURCE_BLUETOOTH,
     SOURCE_OFFLINE,
     SOURCE_WIFI,
 )
+from .models import FAMILY_FFF3, FAMILY_ISC007, FAMILY_TUYA_FRAMES, Model, get_model
+from .overshoot import OvershootGuard
 from .protocol import (
     LiveData,
     SettingsData,
+    c_to_f10,
     decode_live,
     decode_live_bytes,
     decode_settings,
-    c_to_f10,
     decode_settings_bytes,
     encode_settings,
 )
@@ -125,6 +125,7 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
                 on_dps=self._dps_from_thread,
                 on_available=self._wifi_from_thread,
                 dp_list=dps007.DP_LIST if self.model.family == FAMILY_ISC007 else None,
+                on_auth_failure=lambda: hass.loop.call_soon_threadsafe(self._auth_failed),
             )
         # Time to done, stall, lid open and the cook log
         self.analyzer = CookAnalyzer(MEAT_PROBES)
@@ -132,7 +133,9 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
         self._cook_saved = 0.0
         # experimental anti-overshoot (only models with anti_overshoot)
         self.guard = OvershootGuard()
-        self._guard_store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.overshoot")
+        self._guard_store: Store[dict[str, Any]] = Store(
+            hass, 1, f"{DOMAIN}.{entry.entry_id}.overshoot"
+        )
         self._guard_written: float | None = None
         self._guard_write_at = 0.0
         self._unsub_tick: Callable[[], None] | None = None
@@ -162,10 +165,8 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
         self._unsub_tick = async_track_time_interval(self.hass, self._tick, timedelta(minutes=1))
         stored = await self._store.async_load()
         if stored and stored.get("settings") and self.data.settings_raw is None:
-            try:
+            with contextlib.suppress(ValueError):
                 self._apply_settings(decode_settings_bytes(bytes.fromhex(stored["settings"])))
-            except ValueError:
-                pass
         if self._wifi:
             self._wifi.start()
         self._ble.start()
@@ -416,7 +417,7 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
             raise HomeAssistantError(f"The {self.model.name} is not connected via Bluetooth")
         try:
             await self._ble.async_write(short, frame)
-        except Exception as err:  # noqa: BLE001
+        except Exception as err:
             raise HomeAssistantError(f"Bluetooth write failed: {err}") from err
         self._ble_frame(short, frame)
 
@@ -436,7 +437,7 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
         elif self._ble.connected:
             try:
                 await self._ble.async_write("fff5", frame)
-            except Exception as err:  # noqa: BLE001
+            except Exception as err:
                 raise HomeAssistantError(f"Bluetooth write failed: {err}") from err
         else:
             raise HomeAssistantError("The controller is not connected")
@@ -475,6 +476,12 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
         if DP_LIVE in dps or DP_STATE in dps:
             self._analyze()
         self.async_set_updated_data(state)
+
+    @callback
+    def _auth_failed(self) -> None:
+        """The local key no longer works (re-paired in the app): ask the user to log in again."""
+        _LOGGER.warning("The Inkbird rejects the local key; starting re-authentication")
+        self.config_entry.async_start_reauth(self.hass)
 
     # --- Bluetooth (event loop) -------------------------------------------
     @callback

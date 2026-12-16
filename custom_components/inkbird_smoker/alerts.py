@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import time
 from collections.abc import Callable
@@ -26,7 +27,6 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
-from .messages import text
 from .const import (
     ACTION_SEEN_PREFIX,
     ALERT_KINDS,
@@ -51,6 +51,7 @@ from .const import (
     REPEAT_MAX_MINUTES,
     REPEAT_PAUSE,
 )
+from .messages import text
 
 if TYPE_CHECKING:
     from . import InkbirdRuntime
@@ -59,8 +60,8 @@ _LOGGER = logging.getLogger(__name__)
 
 LIVE_TAG = "inkbird_smoker_live"
 LIVE_MIN_INTERVAL = 20  # s between Live Activity updates
-ARM_WINDOW = 5          # pit must come within 5 °C of target before deviation alerts arm
-HYSTERESIS = 2          # °C below a threshold before an alert can fire again
+ARM_WINDOW = 5  # pit must come within 5 °C of target before deviation alerts arm
+HYSTERESIS = 2  # °C below a threshold before an alert can fire again
 
 
 def _fmt(value: float | None) -> str:
@@ -122,9 +123,7 @@ class AlertManager:
     def start(self) -> None:
         coord = self.runtime.coordinator
         self._unsubs.append(coord.async_add_listener(self._evaluate))
-        self._unsubs.append(
-            async_track_time_interval(self.hass, self._tick, _interval(10))
-        )
+        self._unsubs.append(async_track_time_interval(self.hass, self._tick, _interval(10)))
         self._unsubs.append(
             self.hass.bus.async_listen("mobile_app_notification_action", self._on_action)
         )
@@ -175,7 +174,13 @@ class AlertManager:
             parts.append(line)
         if d.get("lid_opened"):
             parts.append(self._t("cook_lid", count=d["lid_opened"]))
-        self._fire(self._t("cook_title"), " · ".join(parts), critical=False, tag="inkbird_cook", kind="cook")
+        self._fire(
+            self._t("cook_title"),
+            " · ".join(parts),
+            critical=False,
+            tag="inkbird_cook",
+            kind="cook",
+        )
 
     # --- evaluation -------------------------------------------------------
     @callback
@@ -313,10 +318,8 @@ class AlertManager:
             )
 
         async def wait(seconds: float) -> bool:
-            try:
+            with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(seen.wait(), seconds)
-            except TimeoutError:
-                pass
             return finished()
 
         try:
@@ -416,7 +419,7 @@ class AlertManager:
                         target.split(".", 1)[1],
                         {"title": title, "message": message},
                     )
-            except Exception:  # noqa: BLE001
+            except Exception:
                 _LOGGER.warning("Could not send notification to %s", target, exc_info=True)
 
     # --- Live Activity (iOS) / Live Update (Android) ----------------------------
@@ -450,7 +453,9 @@ class AlertManager:
         if text == self._live_text or now - self._live_sent_at < LIVE_MIN_INTERVAL:
             return
         lead = max(rows, key=lambda r: r[1] / r[2])
-        color = "#43A047" if lead[1] >= lead[2] else "#FB8C00" if lead[1] >= lead[2] - 5 else "#E53935"
+        color = (
+            "#43A047" if lead[1] >= lead[2] else "#FB8C00" if lead[1] >= lead[2] - 5 else "#E53935"
+        )
         self._live_text, self._live_sent_at, self._live_active = text, now, True
         self.hass.async_create_task(
             self.hass.services.async_call(

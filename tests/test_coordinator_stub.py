@@ -16,6 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1] / "custom_components"
 def _stub_homeassistant():
     if "homeassistant" in sys.modules and getattr(sys.modules["homeassistant"], "_stub", False):
         return
+
     def mod(name, **attrs):
         m = types.ModuleType(name)
         m.__dict__.update(attrs)
@@ -60,7 +61,7 @@ def _stub_homeassistant():
     mod("homeassistant.core", HomeAssistant=object, callback=lambda f: f, CALLBACK_TYPE=object)
     mod("homeassistant.exceptions", HomeAssistantError=HomeAssistantError)
     mod("homeassistant.helpers")
-    mod("homeassistant.helpers.event", async_track_time_interval=lambda *a, **k: (lambda: None))
+    mod("homeassistant.helpers.event", async_track_time_interval=lambda *a, **k: lambda: None)
     mod("homeassistant.helpers.storage", Store=Store)
     mod("homeassistant.helpers.update_coordinator", DataUpdateCoordinator=DataUpdateCoordinator)
     mod("homeassistant.components")
@@ -104,9 +105,6 @@ class FakeHass:
 
 
 def make(model):
-    entry = types.SimpleNamespace(
-        data={"model": model, "ble_address": "AA:BB:CC:DD:EE:FF"}, unique_id="AA:BB", entry_id="e1"
-    )
     c = co.InkbirdCoordinator.__new__(co.InkbirdCoordinator)
     co.DataUpdateCoordinator.__init__(c, FakeHass(), None)
     c.model = co.get_model(model)
@@ -166,11 +164,12 @@ def test_writes_need_a_base_frame():
 
 def test_029_still_uses_its_frames():
     c = make("isc029bw")
-    live = bytes.fromhex("af0270177017701770170000 00fc08010164640101001800 00bd82".replace(" ", ""))
+    live = bytes.fromhex(
+        "af0270177017701770170000 00fc08010164640101001800 00bd82".replace(" ", "")
+    )
     c._ble_frame("fff2", live)
     assert c.data.probe_battery == [100, 100] and c.data.probe_docked == [True, True]
     try:
-        c.async_write_device_alarm  # exists
         asyncio.run(c.async_write_device_alarm(0, 70))
     except co.HomeAssistantError as err:
         assert "no probe alarms" in str(err)
@@ -180,7 +179,9 @@ def test_027_anti_overshoot_steers_pit_target(monkeypatch):
     c = make("isc027bw")
     c._ble_frame("fff1", frames.encode_027_fan(bytes(20), True))
     c._ble_frame("fff3", frames.encode_027_targets(bytes(20), pit_target_c=110))
-    c._ble_frame("fff2", struct.pack("<HHHHB", 1220, 6000, 6000, 6000, 100) + bytes(11))  # pit 50 °C
+    c._ble_frame(
+        "fff2", struct.pack("<HHHHB", 1220, 6000, 6000, 6000, 100) + bytes(11)
+    )  # pit 50 °C
     c.hass.run_tasks()
     clock = [1000.0]
     monkeypatch.setattr(co.time, "time", lambda: clock[0])
@@ -203,10 +204,17 @@ def test_027_anti_overshoot_steers_pit_target(monkeypatch):
 
 def _alerts_module():
     sys.modules["homeassistant.core"].Event = object
-    sys.modules.setdefault("homeassistant.helpers.entity_registry", types.ModuleType("homeassistant.helpers.entity_registry"))
-    sys.modules["homeassistant.helpers"].entity_registry = sys.modules["homeassistant.helpers.entity_registry"]
+    sys.modules.setdefault(
+        "homeassistant.helpers.entity_registry",
+        types.ModuleType("homeassistant.helpers.entity_registry"),
+    )
+    sys.modules["homeassistant.helpers"].entity_registry = sys.modules[
+        "homeassistant.helpers.entity_registry"
+    ]
     util = sys.modules.setdefault("homeassistant.util", types.ModuleType("homeassistant.util"))
-    util.dt = sys.modules.setdefault("homeassistant.util.dt", types.ModuleType("homeassistant.util.dt"))
+    util.dt = sys.modules.setdefault(
+        "homeassistant.util.dt", types.ModuleType("homeassistant.util.dt")
+    )
     from inkbird_smoker import alerts
 
     return alerts
@@ -245,8 +253,8 @@ def _manager(language="nl", options=None):
         services=Services(),
         states=types.SimpleNamespace(get=lambda e: None),
     )
-    sys.modules["homeassistant.helpers.entity_registry"].async_get = lambda hass: types.SimpleNamespace(
-        async_get=lambda e: None
+    sys.modules["homeassistant.helpers.entity_registry"].async_get = lambda hass: (
+        types.SimpleNamespace(async_get=lambda e: None)
     )
     m.entry = types.SimpleNamespace(
         entry_id="e1", options=options or {"notify_targets": ["notify.mobile_app_iphone"]}
@@ -255,15 +263,23 @@ def _manager(language="nl", options=None):
 
 
 def test_done_alarm_send_and_alert_event():
-    alerts, m, events, calls = _manager()
+    _alerts, m, events, calls = _manager()
     # the repeating done alarm passes phones_only/announce (crashed in 3.2.0)
     asyncio.run(
-        m._send(m._t("done_title", n=2), "x", critical=True, tag="inkbird_done_2",
-                phones_only=True, announce=True)
+        m._send(
+            m._t("done_title", n=2),
+            "x",
+            critical=True,
+            tag="inkbird_done_2",
+            phones_only=True,
+            announce=True,
+        )
     )
     assert calls and calls[0][2]["title"] == "🔥 Probe 2 is klaar!"
     assert events[0][0] == "inkbird_smoker_alert"
-    assert events[0][1]["kind"] == "done" and events[0][1]["probe"] == 2 and events[0][1]["critical"]
+    assert (
+        events[0][1]["kind"] == "done" and events[0][1]["probe"] == 2 and events[0][1]["critical"]
+    )
     # repeats don't fire the event again
     asyncio.run(m._send("t", "x", critical=True, tag="inkbird_done_2", announce=False))
     assert len(events) == 1
@@ -273,12 +289,12 @@ def test_alert_language_and_disabled_kinds():
     _, m, events, calls = _manager(language="en")
     assert m._t("pit_title") == "⚠️ Pit temperature off target"
     _, m, events, calls = _manager(
-        language="nl-NL", options={"notify_targets": ["notify.mobile_app_x"], "alert_kinds": ["done"]}
+        language="nl-NL",
+        options={"notify_targets": ["notify.mobile_app_x"], "alert_kinds": ["done"]},
     )
     assert m._t("pit_title") == "⚠️ Grilltemperatuur wijkt af"
     asyncio.run(m._send("t", "x", critical=False, tag="inkbird_pit", kind="pit"))
     assert events == [] and calls == []  # disabled kind: no notification, no event
-
 
 
 class FakeWifi:
@@ -295,10 +311,23 @@ def test_007_over_wifi_reads_and_writes():
     c = make("isc007bw")
     c._wifi = FakeWifi()
     # values from the tuya-local profile: °C x 100, target in °C
-    c._apply_dps({"101": 10750, "102": 6420, "103": -10000, "105": 35, "106": 1, "112": 110,
-                  "111": 40, "114": 70, "115": 0})
+    c._apply_dps(
+        {
+            "101": 10750,
+            "102": 6420,
+            "103": -10000,
+            "105": 35,
+            "106": 1,
+            "112": 110,
+            "111": 40,
+            "114": 70,
+            "115": 0,
+        }
+    )
     d = c.data
-    assert round(d.probe_c(0), 1) == 107.5 and round(d.probe_c(1), 1) == 64.2 and d.probe_c(2) is None
+    assert (
+        round(d.probe_c(0), 1) == 107.5 and round(d.probe_c(1), 1) == 64.2 and d.probe_c(2) is None
+    )
     assert d.fan_pct == 35 and d.fan_on is True and round(d.grill_target_c) == 110
     assert d.device_alarms_c[:2] == [70.0, None] and d.fan_speed_setting == 40
     asyncio.run(c.async_write_settings(fan_on=False))
@@ -325,7 +354,6 @@ def test_007_falls_back_to_bluetooth_without_wifi():
         raise AssertionError("fixed fan speed needs Wi-Fi")
 
 
-
 def test_007_fan_mode_is_clear():
     c = make("isc007bw")
     c._wifi = FakeWifi()
@@ -340,3 +368,39 @@ def test_007_fan_mode_is_clear():
     assert c._wifi.sent[-1] == {"106": 1} and c.fan_mode == "automatic"
     # other models keep the plain "Automatic regulation" switch
     assert not make("isc029bw").has_fan_mode and not make("isc027bw").has_fan_mode
+
+
+def test_diagnostics_hide_secrets():
+    diag_mod = types.ModuleType("homeassistant.components.diagnostics")
+
+    def async_redact_data(data, keys):
+        return {k: ("**REDACTED**" if k in keys else v) for k, v in data.items()}
+
+    diag_mod.async_redact_data = async_redact_data
+    sys.modules["homeassistant.components.diagnostics"] = diag_mod
+    from inkbird_smoker import diagnostics
+
+    c = make("isc007bw")
+    c._wifi = FakeWifi()
+    c._apply_dps({"101": 10750, "106": 1})
+    secret = "0123456789abcdef"
+    entry = types.SimpleNamespace(
+        version=1,
+        minor_version=2,
+        data={
+            "model": "isc007bw",
+            "local_key": secret,
+            "host": "192.168.2.26",
+            "device_id": "bfxyz",
+        },
+        options={"notify_targets": ["notify.mobile_app_x"], "near_done_offset": 5},
+        runtime_data=types.SimpleNamespace(coordinator=c, probe_targets=[None] * 4, preset=None),
+    )
+    out = asyncio.run(diagnostics.async_get_config_entry_diagnostics(None, entry))
+    text = repr(out)
+    assert secret not in text and "192.168.2.26" not in text and "bfxyz" not in text
+    assert "mobile_app_x" not in text
+    assert out["model"]["key"] == "isc007bw" and out["raw"]["wifi_dps"]["101"] == 10750
+    assert (
+        round(out["state"]["probes_c"][0], 1) == 107.5 and out["state"]["fan_mode"] == "automatic"
+    )

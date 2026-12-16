@@ -52,7 +52,9 @@ class PitTargetNumber(InkbirdEntity, NumberEntity):
     @property
     def native_value(self) -> float | None:
         if self.coordinator.guard_active and self.coordinator.guard.target is not None:
-            return round(self.coordinator.guard.target)  # what you asked for, not the stepped target
+            return round(
+                self.coordinator.guard.target
+            )  # what you asked for, not the stepped target
         c = self.coordinator.data.grill_target_c
         return None if c is None else round(c)
 

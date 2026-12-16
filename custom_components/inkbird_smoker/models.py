@@ -14,9 +14,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 # Bluetooth families
-FAMILY_TUYA_FRAMES = "tuya_frames"  # ISC-029BW / ISC-028-BW: FFF2 live (27 B) + FFF5 settings (121 B)
-FAMILY_FFF3 = "fff3"                # ISC-027BW: FFF1 fan, FFF2 temps, FFF3 target + alarms (20 B each)
-FAMILY_ISC007 = "isc007"            # ISC-007BW: FFF6 temps (notify), FFF1 fan, FFF3 target + alarms
+FAMILY_TUYA_FRAMES = (
+    "tuya_frames"  # ISC-029BW / ISC-028-BW: FFF2 live (27 B) + FFF5 settings (121 B)
+)
+FAMILY_FFF3 = "fff3"  # ISC-027BW: FFF1 fan, FFF2 temps, FFF3 target + alarms (20 B each)
+FAMILY_ISC007 = "isc007"  # ISC-007BW: FFF6 temps (notify), FFF1 fan, FFF3 target + alarms
 
 
 @dataclass(frozen=True)

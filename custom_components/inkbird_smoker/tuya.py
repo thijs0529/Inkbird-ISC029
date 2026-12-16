@@ -6,6 +6,7 @@ TCP 6668. The local key comes from the Tuya cloud once, during setup.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import queue
 import threading
@@ -71,7 +72,7 @@ QR_PREFIX = "tuyaSmart--qrLogin?token="
 def _is_inkbird(
     category: str | None, name: str | None, product: str | None, product_id: str | None = None
 ) -> bool:
-    from .models import model_from_tuya_product  # noqa: PLC0415
+    from .models import model_from_tuya_product
 
     text = f"{name or ''} {product or ''}".lower()
     return (
@@ -84,7 +85,7 @@ def _is_inkbird(
 
 def qr_start(user_code: str) -> str:
     """Ask Tuya for a login QR code for this app user code; returns the token."""
-    from tuya_sharing import LoginControl  # noqa: PLC0415
+    from tuya_sharing import LoginControl
 
     response = LoginControl().qr_code(QR_CLIENT_ID, QR_SCHEMA, user_code)
     if not response.get("success"):
@@ -98,7 +99,7 @@ def qr_finish(token: str, user_code: str) -> list[CloudDevice] | None:
     None = not scanned / not confirmed yet. Nothing is stored: the login is only
     used to read the device ID and local key.
     """
-    from tuya_sharing import LoginControl, Manager  # noqa: PLC0415
+    from tuya_sharing import LoginControl, Manager
 
     ok, info = LoginControl().login_result(token, QR_CLIENT_ID, user_code)
     if not ok:
@@ -133,7 +134,7 @@ def lan_find_device(device_id: str) -> tuple[str, str] | None:
     """Listen for Tuya UDP broadcasts (~20 s) and return (ip, version) for the device."""
     try:
         found = tinytuya.deviceScan(verbose=False)
-    except Exception:  # noqa: BLE001
+    except Exception:
         _LOGGER.debug("LAN scan failed", exc_info=True)
         return None
     for addr, info in found.items():
@@ -166,7 +167,10 @@ class TuyaLink:
         on_dps: Callable[[dict[str, Any]], None],
         on_available: Callable[[bool], None],
         dp_list: list[int] | None = None,
+        on_auth_failure: Callable[[], None] | None = None,
     ) -> None:
+        self._on_auth_failure = on_auth_failure
+        self._key_errors = 0
         self._dp_list = dp_list or [int(dp) for dp in DP_ALL]
         self._device_id = device_id
         self._host = host
@@ -196,10 +200,8 @@ class TuyaLink:
     def stop(self) -> None:
         self._stop.set()
         if (dev := self._dev) is not None:
-            try:
+            with contextlib.suppress(Exception):
                 dev.close()
-            except Exception:  # noqa: BLE001
-                pass
         if self._thread:
             self._thread.join(timeout=10)
 
@@ -215,9 +217,14 @@ class TuyaLink:
         if "Err" in data:
             if str(data.get("Err")) in _FATAL_ERRORS:
                 _LOGGER.debug("Tuya link error: %s", data)
+                if str(data.get("Err")) == "914":  # wrong local key / version
+                    self._key_errors += 1
+                    if self._key_errors == 3 and self._on_auth_failure:
+                        self._on_auth_failure()
                 return False
             return True
         if dps := data.get("dps"):
+            self._key_errors = 0
             self._set_available(True)
             self._on_dps({str(k): v for k, v in dps.items()})
         return True
@@ -226,14 +233,12 @@ class TuyaLink:
         while not self._stop.is_set():
             try:
                 self._session()
-            except Exception:  # noqa: BLE001
+            except Exception:
                 _LOGGER.exception("Unexpected error in Tuya link")
             finally:
                 if self._dev is not None:
-                    try:
+                    with contextlib.suppress(Exception):
                         self._dev.close()
-                    except Exception:  # noqa: BLE001
-                        pass
                     self._dev = None
             self._set_available(False)
             self._stop.wait(RECONNECT_DELAY)
@@ -266,5 +271,5 @@ class TuyaLink:
     def _request_refresh(self, dev: tinytuya.Device) -> None:
         try:
             dev.updatedps(self._dp_list, nowait=True)
-        except Exception:  # noqa: BLE001
+        except Exception:
             _LOGGER.debug("updatedps not supported", exc_info=True)

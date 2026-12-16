@@ -1,6 +1,12 @@
 """Cook analysis (time to done, stall, lid open, cook log) on a synthetic 10 h brisket."""
-import math, sys, pathlib
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'custom_components' / 'inkbird_smoker'))
+
+import math
+import pathlib
+import sys
+
+sys.path.insert(
+    0, str(pathlib.Path(__file__).resolve().parents[1] / "custom_components" / "inkbird_smoker")
+)
 import analysis as a
 
 
@@ -13,17 +19,17 @@ def brisket(step):
     while T <= 11 * 3600:
         h = T / 3600
         if h < 4:
-            meat = 5 + 61 * (1 - math.exp(-h / 1.6)) / (1 - math.exp(-4 / 1.6))   # to 66
+            meat = 5 + 61 * (1 - math.exp(-h / 1.6)) / (1 - math.exp(-4 / 1.6))  # to 66
         elif h < 7:
-            meat = 66 + 5 * (h - 4) / 3                                              # stall 66 -> 71
+            meat = 66 + 5 * (h - 4) / 3  # stall 66 -> 71
         elif h < 10:
-            meat = 71 + 24 * (h - 7) / 3                                             # to 95
+            meat = 71 + 24 * (h - 7) / 3  # to 95
         pit = 110.0
         if 4.0 <= h < 4.03:
-            pit = 85.0                                                               # lid open ~2 min
+            pit = 85.0  # lid open ~2 min
         elif 4.03 <= h < 4.2:
             pit = 85 + (110 - 85) * (h - 4.03) / 0.17
-        probe = meat if h < 10.2 else None                                           # pulled at 10.2 h
+        probe = meat if h < 10.2 else None  # pulled at 10.2 h
         out.append((t0 + T, pit, [probe, None, None, None]))
         T += step
     return out
@@ -59,13 +65,15 @@ def test_bluetooth_and_wifi():
         assert 3.8 <= seen["stall_start"] <= 4.9, seen
         assert 7.0 <= seen["stall_end"] <= 7.7, seen
         assert len(seen["lid"]) == 1 and seen["lid"][0][0] < 4.05 and seen["lid"][0][1] < 4.25, seen
-        assert 9.8 <= seen["eta_at_8h"] <= 10.2, seen            # truly done at 10.0 h
+        assert 9.8 <= seen["eta_at_8h"] <= 10.2, seen  # truly done at 10.0 h
         rec = seen["finished"]
         assert rec and rec["preset"] == "Brisket gaar" and rec["probes_used"] == [1]
         assert 600 <= rec["duration_min"] <= 620 and rec["lid_opened"] == 1
         assert 150 <= rec["probes"]["1"]["stall_min"] <= 260 and rec["probes"]["1"]["max"] >= 94
         # persistence round trip
-        b = a.CookAnalyzer(); b.load(an.as_dict()); assert b.log == an.log
+        b = a.CookAnalyzer()
+        b.load(an.as_dict())
+        assert b.log == an.log
 
 
 def test_short_test_not_logged():
@@ -89,4 +97,7 @@ def test_controller_switched_off():
 
 
 if __name__ == "__main__":
-    test_bluetooth_and_wifi(); test_short_test_not_logged(); test_controller_switched_off(); print("ok")
+    test_bluetooth_and_wifi()
+    test_short_test_not_logged()
+    test_controller_switched_off()
+    print("ok")

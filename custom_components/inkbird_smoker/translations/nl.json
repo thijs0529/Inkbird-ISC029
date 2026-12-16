@@ -75,6 +75,23 @@
       "qr_scan": {
         "title": "Scan de QR-code",
         "description": "Tik in de **Smart Life**- / **Tuya Smart**-app op het scan-icoon (rechtsboven op **Thuis** of **Ik**), scan deze code en bevestig het inloggen. Druk daarna op **Verzenden**. Het inloggen wordt alleen gebruikt om device-ID en local key van de controller op te halen; er wordt niets bewaard."
+      },
+      "reauth_confirm": {
+        "title": "Opnieuw inloggen",
+        "description": "De controller accepteert zijn local key niet meer, meestal omdat hij opnieuw in de app is gekoppeld. Log opnieuw in om de nieuwe sleutel op te halen; alle entiteiten en instellingen blijven behouden.",
+        "menu_options": {
+          "qr": "Inloggen met de Smart Life-app (QR-code)",
+          "manual": "Nieuwe local key invullen"
+        }
+      },
+      "reconfigure": {
+        "title": "Opnieuw configureren",
+        "description": "Nieuwe controller, nieuw IP-adres of nieuwe local key? Alle entiteiten, geschiedenis en instellingen blijven behouden.",
+        "menu_options": {
+          "qr": "Inloggen met de Smart Life-app (QR-code)",
+          "cloud": "Tuya IoT-ontwikkelaarsproject",
+          "manual": "IP-adres, device-ID en local key invullen"
+        }
       }
     },
     "error": {
@@ -89,7 +106,10 @@
     },
     "abort": {
       "already_configured": "Deze controller is al ingesteld.",
-      "not_supported": "Dit Bluetooth-apparaat is geen ondersteunde Inkbird smoker-controller."
+      "not_supported": "Dit Bluetooth-apparaat is geen ondersteunde Inkbird smoker-controller.",
+      "reauth_successful": "Opnieuw ingelogd, de controller is verbonden.",
+      "reconfigure_successful": "Bijgewerkt, de controller is verbonden.",
+      "no_wifi_model": "Dit model is alleen via Bluetooth verbonden; er valt niets opnieuw te configureren."
     }
   },
   "options": {

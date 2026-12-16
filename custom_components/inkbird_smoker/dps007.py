@@ -70,10 +70,10 @@ def encode(
     if fan_on is not None:
         out[DP_REGULATION] = 1 if fan_on else 0
     if target_c is not None:
-        out[DP_TARGET] = int(round(min(590, max(0, target_c))))
+        out[DP_TARGET] = round(min(590, max(0, target_c)))
     if alarm is not None:
         index, celsius = alarm
-        out[DP_ALARMS[index]] = 0 if celsius is None else int(round(min(590, max(0, celsius))))
+        out[DP_ALARMS[index]] = 0 if celsius is None else round(min(590, max(0, celsius)))
     if fan_speed is not None:
         out[DP_FAN_SPEED] = int(min(100, max(0, fan_speed)))
     return out

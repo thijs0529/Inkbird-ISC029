@@ -8,6 +8,7 @@ subscribed, read and polled depends on the model family.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import time
 from collections.abc import Callable
@@ -16,7 +17,6 @@ from dataclasses import dataclass
 from bleak.backends.device import BLEDevice
 from bleak.exc import BleakError
 from bleak_retry_connector import BleakClientWithServiceCache, establish_connection
-
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -33,8 +33,8 @@ def uuid(short: str) -> str:
 
 @dataclass(frozen=True)
 class FamilyIo:
-    notify: tuple[str, ...]           # subscribe (failures are tolerated)
-    read: tuple[str, ...]             # read once after connecting
+    notify: tuple[str, ...]  # subscribe (failures are tolerated)
+    read: tuple[str, ...]  # read once after connecting
     poll: tuple[tuple[str, float], ...]  # (char, seconds) read periodically
     write_response: bool
 
@@ -51,7 +51,9 @@ FAMILY_IO: dict[str, FamilyIo] = {
         write_response=True,
     ),
     FAMILY_ISC007: FamilyIo(
-        notify=("fff6",), read=("fff1", "fff3"), poll=(("fff1", 60.0), ("fff3", 60.0)),
+        notify=("fff6",),
+        read=("fff1", "fff3"),
+        poll=(("fff1", 60.0), ("fff3", 60.0)),
         write_response=True,
     ),
 }
@@ -124,10 +126,8 @@ class InkbirdBle:
             self._poll_task = None
         client, self._client = self._client, None
         if client is not None:
-            try:
+            with contextlib.suppress(BleakError):
                 await client.disconnect()
-            except BleakError:
-                pass
 
     # ------------------------------------------------------------------
     @callback
@@ -151,7 +151,9 @@ class InkbirdBle:
         client: BleakClientWithServiceCache | None = None
         try:
             device = (
-                bluetooth.async_ble_device_from_address(self._hass, device.address, connectable=True)
+                bluetooth.async_ble_device_from_address(
+                    self._hass, device.address, connectable=True
+                )
                 or device
             )
             client = await establish_connection(
@@ -181,10 +183,8 @@ class InkbirdBle:
         except (BleakError, TimeoutError, OSError) as err:
             _LOGGER.debug("%s Bluetooth connect failed: %s", self._model.name, err)
             if client is not None:
-                try:
+                with contextlib.suppress(BleakError):
                     await client.disconnect()
-                except BleakError:
-                    pass
         finally:
             self._connecting = False
 
@@ -208,10 +208,8 @@ class InkbirdBle:
                     failures = 0 if await self._read(client, short) else failures + 1
             if failures >= 6:
                 _LOGGER.debug("Repeated read failures, reconnecting")
-                try:
+                with contextlib.suppress(BleakError):
                     await client.disconnect()
-                except BleakError:
-                    pass
                 return
             await asyncio.sleep(1)
 
