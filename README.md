@@ -20,6 +20,10 @@
 One integration for INKBIRD BBQ, smoker and kamado controllers. It recognises your model
 and only creates what that model has.
 
+<sub>🔎 Also known as: ISC-029-BW · ISC029BW · ISC-028BW · ISC028 · ISC-027BW 2.0 · S27 · ISC007BW —
+Inkbird smoker fan controller / BBQ temperature controller for Kamado Joe, Big Green Egg,
+Primo, Vision Grill, Weber and other kamado and charcoal grills.</sub>
+
 ---
 
 ## ✨ Features
