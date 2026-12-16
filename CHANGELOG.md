@@ -3,6 +3,11 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.10.3
+- 🤫 **Live Activity updates are silent**: only the start may alert — no more buzzing and lighting
+  up the screen on every degree. Updates at most once a minute. Alerts still come through as usual.
+  (3.10.2 had this too, but still showed version 3.10.1)
+
 ## 3.10.1
 - ✏️ Shorter name in Home Assistant: **Inkbird Smoker Controller** (the models are listed in the README)
 
