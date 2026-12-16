@@ -1,8 +1,9 @@
-# Example BBQ dashboard for the Inkbird ISC-029BW integration.
+# Example BBQ dashboard for Inkbird Smoker Controller.
 # Settings → Dashboards → Add dashboard → "New dashboard from scratch",
 # open it, pencil → ⋮ → Raw configuration editor, paste this.
-# Entity IDs assume the device is named "Inkbird ISC-029BW" and Home Assistant
-# runs in English; adjust them if yours differ (Settings → Devices).
+# Entity IDs below are for an ISC-029BW (device "Inkbird ISC-029BW", Home Assistant
+# in English). Other model? Replace "inkbird_isc_029bw" with your device, e.g.
+# "inkbird_isc_027bw", and drop the probe cards your model does not have.
 title: BBQ
 views:
   - title: BBQ
