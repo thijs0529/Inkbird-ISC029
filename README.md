@@ -82,6 +82,37 @@ Primo, Vision Grill, Weber and other kamado and charcoal grills.</sub>
   [ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy.html) with `active: true`
 - ⚠️ Shelly devices only scan passively and **cannot** connect
 
+## 🔄 Updates
+
+New versions show up under **Settings → Updates** — install, restart, done.
+Your settings, entities, dashboards and cook log are kept: entity IDs never change,
+and settings from older versions are migrated automatically.
+
+<details>
+<summary>Install updates automatically (optional)</summary>
+
+<br>
+
+```yaml
+automation:
+  - alias: Update Inkbird Smoker Controller automatically
+    triggers:
+      - trigger: state
+        entity_id: update.inkbird_smoker_controller_update
+        to: "on"
+    actions:
+      - action: update.install
+        target:
+          entity_id: update.inkbird_smoker_controller_update
+      - action: homeassistant.restart
+```
+
+Check the entity ID under **Settings → Entities** (search for *Inkbird Smoker Controller*).
+Tip: restart at a quiet moment, not during a cook — add a condition on the *Cook log*
+sensor not being `cooking`.
+
+</details>
+
 ---
 
 ## 🔌 Connecting your model

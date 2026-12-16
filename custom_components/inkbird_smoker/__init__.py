@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 
 from homeassistant.config_entries import ConfigEntry
@@ -11,7 +12,10 @@ from homeassistant.core import HomeAssistant
 from .alerts import AlertManager
 from .const import DEFAULT_PRESETS, MEAT_PROBES, OPT_PRESETS
 from .coordinator import InkbirdCoordinator
+from .migrations import migrate
 from .presets import Preset, parse_presets
+
+_LOGGER = logging.getLogger(__name__)
 
 PLATFORMS: list[Platform] = [
     Platform.SENSOR,
@@ -34,6 +38,22 @@ class InkbirdRuntime:
 
 
 type InkbirdConfigEntry = ConfigEntry[InkbirdRuntime]
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: InkbirdConfigEntry) -> bool:
+    """Bring settings from an older version up to date (see migrations.py)."""
+    result = migrate(entry.version, entry.minor_version, dict(entry.data), dict(entry.options))
+    if result is None:
+        _LOGGER.error(
+            "This Inkbird setup was made by a newer version of the integration; please update"
+        )
+        return False
+    data, options, version, minor = result
+    hass.config_entries.async_update_entry(
+        entry, data=data, options=options, version=version, minor_version=minor
+    )
+    _LOGGER.debug("Migrated config entry to %s.%s", version, minor)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: InkbirdConfigEntry) -> bool:

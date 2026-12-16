@@ -81,6 +81,7 @@ from .const import (
     PROTOCOL_VERSIONS,
     TUYA_REGIONS,
 )
+from .migrations import CONFIG_MINOR_VERSION, CONFIG_VERSION
 from .models import DEFAULT_MODEL, MODELS, get_model, model_from_ble_name, model_from_tuya_name
 from .presets import parse_presets
 from .tuya import (
@@ -183,7 +184,8 @@ def _clean_alert_input(user_input: dict[str, Any]) -> dict[str, Any]:
 # config flow
 # ---------------------------------------------------------------------------
 class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
-    VERSION = 1
+    VERSION = CONFIG_VERSION
+    MINOR_VERSION = CONFIG_MINOR_VERSION
 
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}
