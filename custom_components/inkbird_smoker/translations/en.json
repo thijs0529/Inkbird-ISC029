@@ -235,6 +235,9 @@
       },
       "pit_monitoring": {
         "name": "Pit monitoring"
+      },
+      "live_activity": {
+        "name": "Live Activity"
       }
     },
     "number": {

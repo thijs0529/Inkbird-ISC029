@@ -317,6 +317,7 @@ Pulled pork: 110 / 95
 | Cook log | Sensor | all |
 | Preset | Select | all |
 | Presets | To-do list | all — add, edit, switch off and reorder presets from the dashboard |
+| Live Activity | Switch | all (with a Live Activity phone set) — off by hand = paused until you switch it on |
 | Pit monitoring · Pit margin | Switch · Number | all — alert when the pit drifts more than the margin from its target |
 | Alerts · Stop alarm | Switch · Button | all |
 | Probe N alarm on controller | Number | 027 · 007 |

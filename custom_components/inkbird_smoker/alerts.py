@@ -97,6 +97,7 @@ class AlertManager:
         # After a finished cook (or a tapped "done" alert) the Live Activity stays off until
         # something is set up again: regulation on, another preset, a new probe or pit target.
         self._live_done = False
+        self.live_paused = False  # switched off by hand: no automatic start until switched on
         self._live_fp: tuple | None = None
         self._live_fan_on: bool | None = None
         self._live_sent_at = 0.0
@@ -442,6 +443,34 @@ class AlertManager:
     def _live_target(self) -> str | None:
         return self._opts.get(OPT_LIVE_ACTIVITY_TARGET) or None
 
+    @property
+    def live_available(self) -> bool:
+        return bool(self._live_target())
+
+    @property
+    def live_on(self) -> bool:
+        return self._live_active
+
+    @callback
+    def set_live(self, on: bool) -> None:
+        """The Live Activity switch: off pauses it until switched on again by hand."""
+        self.live_paused = not on
+        if on:
+            self._live_done = False
+            self._live_sent_at = float("-inf")
+            self._live_update()
+        elif self._live_active:
+            self._live_text, self._live_active = None, False
+            self.hass.async_create_task(self._send_live_clear())
+
+    async def _send_live_clear(self) -> None:
+        if target := self._live_target():
+            await self.hass.services.async_call(
+                "notify",
+                target.split(".", 1)[1],
+                {"message": "clear_notification", "data": {"tag": LIVE_TAG}},
+            )
+
     @callback
     def _live_rearm(self) -> None:
         """Lift the 'cook finished' pause once something is set up again."""
@@ -466,7 +495,7 @@ class AlertManager:
         if not target or not self.runtime.alerts_enabled:
             return
         self._live_rearm()
-        if self._live_done:
+        if self._live_done or self.live_paused:
             return
         data = self.runtime.coordinator.data
         rows = []

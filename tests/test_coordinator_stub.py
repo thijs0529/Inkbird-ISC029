@@ -441,6 +441,7 @@ def _live_manager():
     )
     m._live_text, m._live_sent_at, m._live_active, m._live_title = None, -1e9, False, None
     m._live_done, m._live_fp, m._live_fan_on, m._seen = False, None, None, {}
+    m.live_paused = False
     tasks = []
     m.hass.async_create_task = lambda coro: tasks.append(coro)
 
@@ -496,3 +497,20 @@ def test_live_activity_ends_when_done_until_set_up_again():
     m.runtime.probe_targets[0] = 70.0  # new probe target re-arms
     update()
     assert not m._live_done
+
+
+def test_live_activity_switch_off_pauses_until_switched_on():
+    m, temps, _data, calls, update = _live_manager()
+    update()
+    assert m.live_on
+    m.set_live(False)  # switched off by hand
+    update()
+    assert not m.live_on and calls[-1][2]["message"] == "clear_notification"
+    n = len(calls)
+    m.runtime.preset = "Brisket"  # a new cook would normally start it again...
+    temps[1] = 50.0
+    update()
+    assert len(calls) == n and not m.live_on  # ...but not while paused
+    m.set_live(True)
+    update()
+    assert m.live_on and calls[-1][2]["title"] == "Brisket"

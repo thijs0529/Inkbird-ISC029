@@ -20,7 +20,11 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     rt = entry.runtime_data
-    entities: list[SwitchEntity] = [AlertsSwitch(rt), PitMonitoringSwitch(rt)]
+    entities: list[SwitchEntity] = [
+        AlertsSwitch(rt),
+        PitMonitoringSwitch(rt),
+        LiveActivitySwitch(rt),
+    ]
     if not rt.coordinator.has_fan_mode:
         # models without a fixed fan speed: automatic regulation on/off
         entities.insert(0, RegulationSwitch(rt))
@@ -159,3 +163,43 @@ class PitMonitoringSwitch(InkbirdEntity, SwitchEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         self._set(False)
+
+
+class LiveActivitySwitch(InkbirdEntity, SwitchEntity, RestoreEntity):
+    """Shows whether the Live Activity runs; follows the cook by itself.
+
+    Switching it off by hand pauses it: it won't start again by itself until you switch it on.
+    """
+
+    _attr_translation_key = "live_activity"
+
+    def __init__(self, rt: InkbirdRuntime) -> None:
+        super().__init__(rt, "live_activity")
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        last = await self.async_get_last_state()
+        if last is not None and last.attributes.get("paused") and self.runtime.alerts:
+            self.runtime.alerts.live_paused = True
+
+    @property
+    def available(self) -> bool:
+        return bool(self.runtime.alerts and self.runtime.alerts.live_available)
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self.runtime.alerts and self.runtime.alerts.live_on)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"paused": bool(self.runtime.alerts and self.runtime.alerts.live_paused)}
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        if self.runtime.alerts:
+            self.runtime.alerts.set_live(True)
+        self.async_write_ha_state()
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        if self.runtime.alerts:
+            self.runtime.alerts.set_live(False)
+        self.async_write_ha_state()

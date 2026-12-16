@@ -482,6 +482,16 @@ views:
       grid_options:
         columns: full
     - type: tile
+      entity: switch.inkbird_isc_029bw_live_activity
+      name: Live Activity
+      color: purple
+      tap_action:
+        action: toggle
+      icon_tap_action:
+        action: toggle
+      grid_options:
+        columns: full
+    - type: tile
       entity: button.inkbird_isc_029bw_stop_alarm
       name: Alarm stoppen
       color: red

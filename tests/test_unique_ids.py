@@ -38,6 +38,7 @@ FROZEN = {
     "pit_monitoring",
     "pit_margin",
     "presets",
+    "live_activity",
 }
 
 

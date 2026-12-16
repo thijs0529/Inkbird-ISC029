@@ -98,6 +98,12 @@
         "state": {
           "off": "mdi:shield-off-outline"
         }
+      },
+      "live_activity": {
+        "default": "mdi:cellphone-text",
+        "state": {
+          "off": "mdi:cellphone-off"
+        }
       }
     },
     "select": {

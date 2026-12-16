@@ -3,6 +3,10 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.13.0
+- 📱 **Live Activity switch**: shows whether it runs and follows the cook by itself. Switch it off
+  and it stays off — no automatic start — until you switch it on again. On the example dashboard.
+
 ## 3.12.1
 - 🎯 Pit target no longer shows *unknown* when a live frame carries no target: the last known
   target (e.g. from the saved settings) is kept
