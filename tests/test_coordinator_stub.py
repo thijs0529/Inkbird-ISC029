@@ -426,7 +426,7 @@ def test_029_without_settings_explains_and_greys_out():
 
 
 def test_live_activity_updates_are_silent():
-    alerts, m, _events, calls = _manager(
+    _alerts, m, _events, calls = _manager(
         options={"live_activity_target": "notify.mobile_app_iphone"}
     )
     temps = {1: 60.0}
