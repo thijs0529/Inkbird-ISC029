@@ -3,6 +3,11 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.9.1
+- 🔒 ISC-029BW / ISC-028BW: *Automatic regulation* and *Set pit target* show as unavailable until the
+  controller has sent its settings, instead of a switch that only gives an error
+- 💬 Clear error in your own language when the controller hasn't sent its settings yet, with what to do
+
 ## 3.9.0
 - 🧭 **Clearer setup**: short model labels (connection · probes · tested/experimental),
   connection choices with icons, Bluetooth field only when a controller is in range

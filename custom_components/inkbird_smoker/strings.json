@@ -278,5 +278,13 @@
         "cook": "📒 Cook finished (summary)"
       }
     }
+  },
+  "exceptions": {
+    "no_settings": {
+      "message": "The controller has not sent its settings yet. Over Bluetooth only, this model needs one Wi-Fi connection first — try again in a moment."
+    },
+    "no_settings_wifi": {
+      "message": "The controller is connected over Wi-Fi but has not sent its settings yet. Change the pit target once on the controller or in the Inkbird / Smart Life app, then try again."
+    }
   }
 }

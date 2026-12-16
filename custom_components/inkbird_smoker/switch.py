@@ -41,6 +41,11 @@ class RegulationSwitch(InkbirdEntity, SwitchEntity):
         super().__init__(rt, "regulation")
 
     @property
+    def available(self) -> bool:
+        # grey instead of a switch that only throws an error
+        return super().available and self.coordinator.can_write_settings
+
+    @property
     def is_on(self) -> bool | None:
         return self.coordinator.data.fan_on
 

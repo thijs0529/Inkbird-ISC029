@@ -378,6 +378,13 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
             await self.async_set_fan_mode(FAN_FIXED, percent)
 
     @property
+    def can_write_settings(self) -> bool:
+        """False while pit target / regulation cannot be changed yet (029/028: no settings)."""
+        if self.model.family == FAMILY_TUYA_FRAMES:
+            return self.data.settings_raw is not None
+        return True
+
+    @property
     def _wifi_ready(self) -> bool:
         return self._wifi is not None and self._wifi.available
 
@@ -427,9 +434,11 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
         """ISC-029BW / ISC-028BW: send the last settings frame back with fields changed."""
         base = self.data.settings_raw
         if base is None:
+            # The ISC-029BW / 028BW only accept a complete settings frame, which they send
+            # over Wi-Fi (DP 102) or Bluetooth (FFF5). Without it there is nothing to edit.
             raise HomeAssistantError(
-                "No settings received from the controller yet. Over Bluetooth only, "
-                "this model needs one Wi-Fi connection first, try again in a moment"
+                translation_domain=DOMAIN,
+                translation_key="no_settings_wifi" if self._wifi_ready else "no_settings",
             )
         frame = encode_settings(base, fan_on=fan_on, grill_target_f10=grill_target_f10)
         if self._wifi and self._wifi.available:

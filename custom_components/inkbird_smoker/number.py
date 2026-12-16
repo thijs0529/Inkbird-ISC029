@@ -49,6 +49,11 @@ class PitTargetNumber(InkbirdEntity, NumberEntity):
         super().__init__(rt, "pit_target_set")
 
     @property
+    def available(self) -> bool:
+        # grey instead of a switch that only throws an error
+        return super().available and self.coordinator.can_write_settings
+
+    @property
     def native_value(self) -> float | None:
         if self.coordinator.guard_active and self.coordinator.guard.target is not None:
             return round(

@@ -170,5 +170,13 @@
         "cook": "📒 Cook klaar (verslag)"
       }
     }
+  },
+  "exceptions": {
+    "no_settings": {
+      "message": "De controller heeft zijn instellingen nog niet gestuurd. Via alleen Bluetooth heeft dit model eerst één keer een Wi-Fi-verbinding nodig — probeer het zo opnieuw."
+    },
+    "no_settings_wifi": {
+      "message": "De controller is via Wi-Fi verbonden, maar heeft zijn instellingen nog niet gestuurd. Verander het grilldoel één keer op de controller of in de Inkbird / Smart Life-app en probeer het daarna opnieuw."
+    }
   }
 }

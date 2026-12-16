@@ -24,7 +24,9 @@ def _stub_homeassistant():
         return m
 
     class HomeAssistantError(Exception):
-        pass
+        def __init__(self, *args, translation_domain=None, translation_key=None, **kw):
+            super().__init__(*args or (translation_key,))
+            self.translation_key = translation_key
 
     class DataUpdateCoordinator:
         def __init__(self, hass, logger, name=None, config_entry=None):
@@ -404,3 +406,20 @@ def test_diagnostics_hide_secrets():
     assert (
         round(out["state"]["probes_c"][0], 1) == 107.5 and out["state"]["fan_mode"] == "automatic"
     )
+
+
+def test_029_without_settings_explains_and_greys_out():
+    c = make("isc029bw")
+    assert c.can_write_settings is False  # switch / pit target shown unavailable
+
+    class Wifi:
+        available = True
+
+    for wifi, key in ((None, "no_settings"), (Wifi(), "no_settings_wifi")):
+        c._wifi = wifi
+        try:
+            asyncio.run(c.async_write_settings(fan_on=True))
+            raise AssertionError("should fail")
+        except co.HomeAssistantError as err:
+            assert err.translation_key == key
+    assert make("isc027bw").can_write_settings is True
