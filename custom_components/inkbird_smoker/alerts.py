@@ -26,6 +26,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
+from .messages import text
 from .const import (
     ACTION_SEEN_PREFIX,
     ALERT_KINDS,
@@ -33,6 +34,7 @@ from .const import (
     DEFAULT_OFFLINE_MINUTES,
     DEFAULT_PIT_DEVIATION,
     DEFAULT_PIT_DEVIATION_MINUTES,
+    EVENT_ALERT,
     EVENT_COOK_FINISHED,
     MEAT_PROBES,
     OPT_ALERT_KINDS,
@@ -102,6 +104,9 @@ class AlertManager:
     def targets(self) -> list[str]:
         return list(self._opts.get(OPT_NOTIFY_TARGETS, []))
 
+    def _t(self, key: str, **values: Any) -> str:
+        return text(self.hass.config.language, key, **values)
+
     def kind_enabled(self, kind: str) -> bool:
         """Configure → Alert types (not set = every kind)."""
         return kind in self._opts.get(OPT_ALERT_KINDS, ALERT_KINDS)
@@ -164,13 +169,13 @@ class AlertManager:
         if d.get("preset"):
             parts.append(str(d["preset"]))
         for n, p in (d.get("probes") or {}).items():
-            text = f"P{n} max {_fmt(p.get('max'))} °C"
+            line = f"P{n} max {_fmt(p.get('max'))} °C"
             if p.get("stall_min"):
-                text += f" (stall {p['stall_min']} min)"
-            parts.append(text)
+                line += f" (stall {p['stall_min']} min)"
+            parts.append(line)
         if d.get("lid_opened"):
-            parts.append(f"lid opened {d['lid_opened']}×")
-        self._fire("📒 Cook finished", " · ".join(parts), critical=False, tag="inkbird_cook", kind="cook")
+            parts.append(self._t("cook_lid", count=d["lid_opened"]))
+        self._fire(self._t("cook_title"), " · ".join(parts), critical=False, tag="inkbird_cook", kind="cook")
 
     # --- evaluation -------------------------------------------------------
     @callback
@@ -200,9 +205,9 @@ class AlertManager:
                 self._near_latched[i] = True
                 eta = rt.coordinator.analyzer.probes[i].eta
                 self._fire(
-                    f"⏳ Probe {i + 1} almost done",
-                    f"{_fmt(temp)} °C, target {target:.0f} °C"
-                    + (f", expected done at {_hhmm(eta)}" if eta else ""),
+                    self._t("near_title", n=i + 1),
+                    self._t("near_msg", temp=_fmt(temp), target=f"{target:.0f}")
+                    + (self._t("near_eta", eta=_hhmm(eta)) if eta else ""),
                     critical=False,
                     tag=f"inkbird_near_{i + 1}",
                     kind="near_done",
@@ -221,18 +226,20 @@ class AlertManager:
             p = analyzer.probes[i]
             if p.stalled and not self._stalled[i]:
                 self._fire(
-                    f"🐢 Probe {i + 1} is in the stall",
-                    f"{_fmt(p.last_temp)} °C and hardly rising for 30 min (since {_hhmm(p.stall_since)}). "
-                    "Time to wrap?",
+                    self._t("stall_title", n=i + 1),
+                    self._t("stall_msg", temp=_fmt(p.last_temp), since=_hhmm(p.stall_since)),
                     critical=False,
                     tag=f"inkbird_stall_{i + 1}",
                     kind="stall",
                 )
             elif not p.stalled and self._stalled[i] and p.last_temp is not None:
                 self._fire(
-                    f"📈 Probe {i + 1} out of the stall",
-                    f"{_fmt(p.last_temp)} °C and rising again. Stall took "
-                    f"{round(p.stall_total(time.time()) / 60)} min.",
+                    self._t("stall_end_title", n=i + 1),
+                    self._t(
+                        "stall_end_msg",
+                        temp=_fmt(p.last_temp),
+                        minutes=round(p.stall_total(time.time()) / 60),
+                    ),
                     critical=False,
                     tag=f"inkbird_stall_{i + 1}",
                     kind="stall",
@@ -259,8 +266,8 @@ class AlertManager:
                 if not self._pit_alerted and now - self._pit_bad_since >= minutes * 60:
                     self._pit_alerted = True
                     self._fire(
-                        "⚠️ Pit temperature off target",
-                        f"Pit {_fmt(pit)} °C, target {pit_target:.0f} °C",
+                        self._t("pit_title"),
+                        self._t("pit_msg", temp=_fmt(pit), target=f"{pit_target:.0f}"),
                         critical=False,
                         tag="inkbird_pit",
                         kind="pit",
@@ -279,8 +286,8 @@ class AlertManager:
             if not self._offline_alerted and now - self._offline_since >= minutes * 60:
                 self._offline_alerted = True
                 self._fire(
-                    "📡 Inkbird offline",
-                    f"The controller has been unreachable for {minutes:.0f} minutes.",
+                    self._t("offline_title"),
+                    self._t("offline_msg", minutes=f"{minutes:.0f}"),
                     critical=False,
                     tag="inkbird_offline",
                     kind="offline",
@@ -318,12 +325,13 @@ class AlertManager:
                     temp = rt.coordinator.data.probe_c(i + 1)
                     target = rt.probe_targets[i]
                     await self._send(
-                        f"🔥 Probe {i + 1} is done!",
-                        f"{_fmt(temp)} °C – target {target:.0f} °C reached.",
+                        self._t("done_title", n=i + 1),
+                        self._t("done_msg", temp=_fmt(temp), target=f"{target:.0f}"),
                         critical=True,
                         tag=f"inkbird_done_{i + 1}",
                         action=action if repeat else None,
                         phones_only=not first,
+                        announce=first,
                     )
                     first = False
                     if not repeat or await wait(REPEAT_BURST_GAP):
@@ -347,9 +355,28 @@ class AlertManager:
         tag: str | None = None,
         action: str | None = None,
         kind: str = "done",
+        phones_only: bool = False,
+        announce: bool = True,
     ) -> None:
+        if not self.kind_enabled(kind):
+            return
+        if announce:
+            # for automations: forward to a display, speaker, lights, …
+            probe = int(tag.rsplit("_", 1)[1]) if tag and tag[-1].isdigit() else None
+            self.hass.bus.async_fire(
+                EVENT_ALERT,
+                {
+                    "entry_id": self.entry.entry_id,
+                    "kind": kind,
+                    "probe": probe,
+                    "title": title,
+                    "message": message,
+                    "critical": critical,
+                },
+            )
         ent_reg = er.async_get(self.hass)
-        targets, phones_only = self.targets_for(kind)
+        targets, kind_phones_only = self.targets_for(kind)
+        phones_only = phones_only or kind_phones_only
         for target in targets:
             try:
                 if target.startswith("notify.mobile_app_"):
@@ -369,7 +396,7 @@ class AlertManager:
                     if tag:
                         data["tag"] = tag
                     if action:
-                        data["actions"] = [{"action": action, "title": "Seen"}]
+                        data["actions"] = [{"action": action, "title": self._t("seen")}]
                     await self.hass.services.async_call(
                         "notify",
                         target.split(".", 1)[1],
@@ -416,7 +443,7 @@ class AlertManager:
         for n, (probe, temp, goal) in enumerate(rows):
             line = f"P{probe}: {temp}° → {goal}°{' ✓' if temp >= goal else ''}"
             if n == 0 and pit is not None:
-                line += f" · Pit: {round(pit)}°"
+                line += f" · {self._t('pit')}: {round(pit)}°"
             lines.append(line)
         text = "\n".join(lines)
         now = time.monotonic()

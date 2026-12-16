@@ -87,3 +87,4 @@ REPEAT_MAX_MINUTES = 30
 ACTION_SEEN_PREFIX = "INKBIRD_SEEN_"
 
 EVENT_COOK_FINISHED = "inkbird_smoker_cook_finished"
+EVENT_ALERT = f"{DOMAIN}_alert"  # fired for every alert that is sent

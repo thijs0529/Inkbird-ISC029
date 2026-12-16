@@ -228,3 +228,53 @@ def test_alert_types_are_separate_from_targets():
     # nothing ticked: no alerts at all
     m.entry.options = {"notify_targets": [phone], "alert_kinds": []}
     assert all(m.targets_for(k)[0] == [] for k in alerts.ALERT_KINDS)
+
+
+def _manager(language="nl", options=None):
+    alerts = _alerts_module()
+    m = alerts.AlertManager.__new__(alerts.AlertManager)
+    events, calls = [], []
+
+    class Services:
+        async def async_call(self, domain, service, data):
+            calls.append((domain, service, data))
+
+    m.hass = types.SimpleNamespace(
+        config=types.SimpleNamespace(language=language),
+        bus=types.SimpleNamespace(async_fire=lambda ev, data: events.append((ev, data))),
+        services=Services(),
+        states=types.SimpleNamespace(get=lambda e: None),
+    )
+    sys.modules["homeassistant.helpers.entity_registry"].async_get = lambda hass: types.SimpleNamespace(
+        async_get=lambda e: None
+    )
+    m.entry = types.SimpleNamespace(
+        entry_id="e1", options=options or {"notify_targets": ["notify.mobile_app_iphone"]}
+    )
+    return alerts, m, events, calls
+
+
+def test_done_alarm_send_and_alert_event():
+    alerts, m, events, calls = _manager()
+    # the repeating done alarm passes phones_only/announce (crashed in 3.2.0)
+    asyncio.run(
+        m._send(m._t("done_title", n=2), "x", critical=True, tag="inkbird_done_2",
+                phones_only=True, announce=True)
+    )
+    assert calls and calls[0][2]["title"] == "🔥 Probe 2 is klaar!"
+    assert events[0][0] == "inkbird_smoker_alert"
+    assert events[0][1]["kind"] == "done" and events[0][1]["probe"] == 2 and events[0][1]["critical"]
+    # repeats don't fire the event again
+    asyncio.run(m._send("t", "x", critical=True, tag="inkbird_done_2", announce=False))
+    assert len(events) == 1
+
+
+def test_alert_language_and_disabled_kinds():
+    _, m, events, calls = _manager(language="en")
+    assert m._t("pit_title") == "⚠️ Pit temperature off target"
+    _, m, events, calls = _manager(
+        language="nl-NL", options={"notify_targets": ["notify.mobile_app_x"], "alert_kinds": ["done"]}
+    )
+    assert m._t("pit_title") == "⚠️ Grilltemperatuur wijkt af"
+    asyncio.run(m._send("t", "x", critical=False, tag="inkbird_pit", kind="pit"))
+    assert events == [] and calls == []  # disabled kind: no notification, no event

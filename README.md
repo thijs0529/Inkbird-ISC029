@@ -180,8 +180,29 @@ controller currently has. Pit-deviation alerts use your target.
 | 🧱 Stall | Alert at start and end |
 | 🌡️ Pit off target | Paused while the lid is open |
 | 📒 Cook finished | Summary notification + event `inkbird_smoker_cook_finished` |
+| 📣 Every alert | Event `inkbird_smoker_alert` for your own automations |
 
 Both are asked during setup and can be changed under **Configure → Alert targets / Alert types**.
+Alert texts follow the language of Home Assistant (English and Dutch for now).
+
+**Forward alerts anywhere** — every alert also fires the event `inkbird_smoker_alert`
+(`kind`: `done` · `near_done` · `stall` · `pit` · `offline` · `cook`, plus `probe`, `title`,
+`message`, `critical`). Use it to show alerts on a wall display, speak them, flash lights:
+
+```yaml
+automation:
+  - alias: BBQ alert on the living room display
+    triggers:
+      - trigger: event
+        event_type: inkbird_smoker_alert
+    actions:
+      - action: notify.send_message
+        target:
+          entity_id: notify.living_room_display
+        data:
+          title: "{{ trigger.event.data.title }}"
+          message: "{{ trigger.event.data.message }}"
+```
 
 **Presets** — *Configure → Cook presets*, one per line, `Name: pit / core` in °C:
 
