@@ -31,7 +31,7 @@ Primo, Vision Grill, Weber and other kamado and charcoal grills.</sub>
 
 - 🌡️ **Pit + meat probes** — live via Bluetooth, Wi-Fi as fallback
 - 🎯 **Pit target** — read and set
-- 💨 **Fan regulation** — start / stop, fan speed in %
+- 💨 **Automatic fan regulation** — start / stop, current fan speed in %
 - 🔔 **Probe done alerts** — critical on phones, repeats until you tap *Seen*
 - ⏱️ **Time to done** — estimated per probe
 - 🧱 **Stall detection** — alert at start and end (wrap time!)
@@ -43,6 +43,11 @@ Primo, Vision Grill, Weber and other kamado and charcoal grills.</sub>
 - 📟 **Alarm in the controller** — beeps without Home Assistant (ISC-027BW, ISC-007BW)
 - 📉 **Anti-overshoot** 🧪 — HA steers the pit target and learns per cook (ISC-027BW)
 - 📡 **No cloud while cooking** — fully local
+
+> 💨 **How the fan works** — **Regulation** starts or stops the controller's **automatic
+> mode**: the Inkbird itself decides when and how hard the fan blows to reach the pit
+> target. *Fan speed* only shows what it is doing. A fixed, manual fan speed (no
+> regulation) is not available yet; it is on the roadmap.
 
 ---
 
@@ -234,8 +239,8 @@ Pulled pork: 110 / 95
 |---|---|---|
 | Pit, Probe 1–N | Sensor | all |
 | Pit target | Sensor + Number | all |
-| Regulation | Switch | all |
-| Fan speed | Sensor | all |
+| Regulation | Switch | all — starts / stops the automatic mode |
+| Fan speed | Sensor | all — read only, set by the controller |
 | Probe N target | Number | all |
 | Probe N done at | Sensor | all |
 | Probe N stall | Binary sensor | all |
@@ -303,6 +308,7 @@ Temperatures °F × 10, little endian, `6000` = no probe, CRC16/Modbus at the en
 - [ ] ISC-029BW: probe alarm in the controller (find where the app stores it)
 - [ ] ISC-029BW: full control over Bluetooth only
 - [ ] Confirm ISC-028-BW and ISC-007BW with Raw data from owners
+- [ ] Fixed (manual) fan speed, separate from the automatic mode — ISC-007BW first
 - [ ] Anti-overshoot: tune on real cooks, then offer it for the other models
 
 ---
