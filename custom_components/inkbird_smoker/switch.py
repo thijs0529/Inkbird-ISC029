@@ -19,7 +19,10 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     rt = entry.runtime_data
-    async_add_entities([RegulationSwitch(rt), AlertsSwitch(rt)])
+    entities: list[SwitchEntity] = [RegulationSwitch(rt), AlertsSwitch(rt)]
+    if rt.coordinator.model.anti_overshoot:
+        entities.append(AntiOvershootSwitch(rt))
+    async_add_entities(entities)
 
 
 class RegulationSwitch(InkbirdEntity, SwitchEntity):
@@ -79,3 +82,39 @@ class AlertsSwitch(InkbirdEntity, SwitchEntity, RestoreEntity):
         if self.runtime.alerts:
             self.runtime.alerts.alerts_toggled(value)
         self.async_write_ha_state()
+
+
+class AntiOvershootSwitch(InkbirdEntity, SwitchEntity, RestoreEntity):
+    """Experimental: Home Assistant steers the pit target to avoid overshoot."""
+
+    _attr_translation_key = "anti_overshoot"
+    _attr_icon = "mdi:chart-bell-curve-cumulative"
+
+    def __init__(self, rt: InkbirdRuntime) -> None:
+        super().__init__(rt, "anti_overshoot")
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if (last := await self.async_get_last_state()) is not None and last.state == "on":
+            target = last.attributes.get("requested_target")
+            if target is not None:
+                self.coordinator.guard.target = float(target)
+            self.coordinator.guard.set_enabled(True)
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def is_on(self) -> bool:
+        return self.coordinator.guard.enabled
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"requested_target": self.coordinator.guard.target}
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.coordinator.async_set_anti_overshoot(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.coordinator.async_set_anti_overshoot(False)

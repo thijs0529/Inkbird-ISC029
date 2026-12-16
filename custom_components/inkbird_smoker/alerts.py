@@ -226,7 +226,7 @@ class AlertManager:
 
         now = time.monotonic()
         # pit deviation, only while the controller regulates and the lid is closed
-        pit, pit_target = data.probe_c(0), data.grill_target_c
+        pit, pit_target = data.probe_c(0), rt.coordinator.pit_target_c
         if analyzer.lid_open:
             self._pit_bad_since = None
         elif pit is None or pit_target is None or not data.fan_on:

@@ -15,7 +15,6 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import InkbirdConfigEntry, InkbirdRuntime
 from .const import MEAT_PROBES
 from .entity import InkbirdEntity
-from .protocol import c_to_f10
 
 
 async def async_setup_entry(
@@ -50,11 +49,13 @@ class PitTargetNumber(InkbirdEntity, NumberEntity):
 
     @property
     def native_value(self) -> float | None:
+        if self.coordinator.guard_active and self.coordinator.guard.target is not None:
+            return round(self.coordinator.guard.target)  # what you asked for, not the stepped target
         c = self.coordinator.data.grill_target_c
         return None if c is None else round(c)
 
     async def async_set_native_value(self, value: float) -> None:
-        await self.coordinator.async_write_settings(grill_target_f10=c_to_f10(value))
+        await self.coordinator.async_set_pit_target(value)
 
 
 class ProbeTargetNumber(InkbirdEntity, RestoreNumber):

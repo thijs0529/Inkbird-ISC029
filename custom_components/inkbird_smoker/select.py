@@ -10,7 +10,6 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from . import InkbirdConfigEntry, InkbirdRuntime
 from .const import MEAT_PROBES, PRESET_NONE
 from .entity import InkbirdEntity
-from .protocol import c_to_f10
 
 
 async def async_setup_entry(
@@ -61,7 +60,7 @@ class PresetSelect(InkbirdEntity, SelectEntity, RestoreEntity):
             self.runtime.probe_targets[i] = preset.core
         # probe target number entities read from runtime; refresh them
         self.coordinator.async_update_listeners()
-        await self.coordinator.async_write_settings(grill_target_f10=c_to_f10(preset.pit))
+        await self.coordinator.async_set_pit_target(preset.pit)
         # models with probe alarms in the controller also get the core target there,
         # so the controller beeps by itself
         if self.coordinator.model.device_alarms:

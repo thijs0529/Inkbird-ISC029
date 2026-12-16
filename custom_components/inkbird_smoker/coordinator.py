@@ -19,6 +19,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .analysis import CookAnalyzer
+from .overshoot import OvershootGuard
 from .ble import InkbirdBle
 from . import frames
 from .models import FAMILY_FFF3, FAMILY_ISC007, FAMILY_TUYA_FRAMES, Model, get_model
@@ -47,6 +48,7 @@ from .protocol import (
     decode_live,
     decode_live_bytes,
     decode_settings,
+    c_to_f10,
     decode_settings_bytes,
     encode_settings,
 )
@@ -121,6 +123,11 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
         self.analyzer = CookAnalyzer(MEAT_PROBES)
         self._cook_store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.cooks")
         self._cook_saved = 0.0
+        # experimental anti-overshoot (only models with anti_overshoot)
+        self.guard = OvershootGuard()
+        self._guard_store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.overshoot")
+        self._guard_written: float | None = None
+        self._guard_write_at = 0.0
         self._unsub_tick: Callable[[], None] | None = None
         # set by __init__.py: current probe targets (°C) and preset name
         self.targets_fn: Callable[[], list[float | None]] = lambda: [None] * MEAT_PROBES
@@ -144,6 +151,7 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
 
     async def async_start(self) -> None:
         self.analyzer.load(await self._cook_store.async_load())
+        self.guard.load(await self._guard_store.async_load())
         self._unsub_tick = async_track_time_interval(self.hass, self._tick, timedelta(minutes=1))
         stored = await self._store.async_load()
         if stored and stored.get("settings") and self.data.settings_raw is None:
@@ -160,6 +168,7 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
             self._unsub_tick()
             self._unsub_tick = None
         await self._cook_store.async_save(self.analyzer.as_dict())
+        await self._guard_store.async_save(self.guard.as_dict())
         await self._ble.async_stop()
         if self._wifi:
             await self.hass.async_add_executor_job(self._wifi.stop)
@@ -185,16 +194,81 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
             d.probe_c(0),
             [d.probe_c(i) for i in range(1, PROBE_COUNT)],
             self.targets_fn(),
-            d.grill_target_c,
+            self.pit_target_c,
             self.preset_fn(),
         )
         self._after_analysis(finished)
+        self._run_guard()
+
+    # --- anti-overshoot (experimental) -----------------------------------
+    @property
+    def guard_active(self) -> bool:
+        return self.model.anti_overshoot and self.guard.enabled
+
+    @property
+    def pit_target_c(self) -> float | None:
+        """The pit target the user asked for (not the stepped one the guard sends)."""
+        if self.guard_active and self.guard.target is not None:
+            return self.guard.target
+        return self.data.grill_target_c
+
+    @callback
+    def _run_guard(self) -> None:
+        if not self.model.anti_overshoot or not self.guard.enabled:
+            return
+        before = self.guard.offset
+        action = self.guard.update(time.time(), self.data.probe_c(0), self.analyzer.lid_open)
+        if self.guard.offset != before:
+            self.hass.async_create_task(self._guard_store.async_save(self.guard.as_dict()))
+        self.hass.async_create_task(self._apply_guard(action))
+
+    async def _apply_guard(self, action: Any) -> None:
+        now = time.time()
+        try:
+            if action.fan_on is not None:
+                await self.async_write_settings(fan_on=action.fan_on)
+            target = action.controller_target
+            if (
+                target is not None
+                and (self._guard_written is None or abs(target - self._guard_written) >= 0.5)
+                and now - self._guard_write_at >= 30
+            ):
+                self._guard_write_at = now
+                await self.async_write_settings(grill_target_f10=c_to_f10(target))
+                self._guard_written = target
+        except HomeAssistantError as err:
+            _LOGGER.debug("Anti-overshoot write skipped: %s", err)
+
+    async def async_set_pit_target(self, celsius: float) -> None:
+        """Pit target from the user (number, preset): via the guard when it is on."""
+        if self.guard_active:
+            self.guard.set_target(celsius)
+            self._guard_written = None
+            self._guard_write_at = 0.0
+            self._run_guard()
+            self.async_update_listeners()
+            return
+        await self.async_write_settings(grill_target_f10=c_to_f10(celsius))
+
+    async def async_set_anti_overshoot(self, enabled: bool) -> None:
+        if enabled and self.guard.target is None and self.data.grill_target_c is not None:
+            self.guard.target = round(self.data.grill_target_c)
+        action = self.guard.set_enabled(enabled)
+        self._guard_written = None
+        self._guard_write_at = 0.0
+        await self._guard_store.async_save(self.guard.as_dict())
+        if enabled:
+            self._run_guard()
+        else:
+            await self._apply_guard(action)
+        self.async_update_listeners()
 
     @callback
     def _tick(self, _now: Any = None) -> None:
         if self.analyzer.tick(time.time()):
             self._after_analysis(True)
             self.async_set_updated_data(self.data)
+        self._run_guard()
 
     @callback
     def _after_analysis(self, finished: bool) -> None:

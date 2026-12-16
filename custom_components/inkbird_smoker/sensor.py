@@ -26,6 +26,7 @@ from .const import (
     SOURCE_WIFI,
 )
 from .entity import InkbirdEntity
+from .overshoot import PHASES
 from .protocol import _b64
 
 
@@ -44,6 +45,8 @@ async def async_setup_entry(
     entities += [ProbeBatterySensor(rt, n - 3) for n in model.wireless if n in (3, 4)]
     entities += [ProbeEtaSensor(rt, i) for i in range(meat)]
     entities += [CookLogSensor(rt)]
+    if model.anti_overshoot:
+        entities.append(AntiOvershootSensor(rt))
     async_add_entities(entities)
 
 
@@ -243,3 +246,27 @@ class CookLogSensor(InkbirdEntity, SensorEntity):
             "last": self._fmt(an.log[0]) if an.log else None,
             "history": [self._fmt(r) for r in an.log],
         }
+
+
+class AntiOvershootSensor(InkbirdEntity, SensorEntity):
+    """Experimental anti-overshoot: current phase and what it learned."""
+
+    _attr_translation_key = "anti_overshoot"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = PHASES
+    _attr_icon = "mdi:chart-bell-curve-cumulative"
+
+    def __init__(self, rt: InkbirdRuntime) -> None:
+        super().__init__(rt, "anti_overshoot_phase")
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def native_value(self) -> str:
+        return self.coordinator.guard.phase
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return self.coordinator.guard.attributes()

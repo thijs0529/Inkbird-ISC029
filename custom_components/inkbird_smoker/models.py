@@ -34,6 +34,8 @@ class Model:
     ble_names: tuple[str, ...] = ()
     # words in the Tuya product name
     tuya_names: tuple[str, ...] = ()
+    # experimental anti-overshoot (Home Assistant steers the pit target)
+    anti_overshoot: bool = False
     # not tested on real hardware yet
     experimental: bool = False
     note: str = ""
@@ -68,6 +70,7 @@ MODELS: dict[str, Model] = {
         family=FAMILY_FFF3,
         meat_probes=3,
         device_alarms=True,
+        anti_overshoot=True,
         ble_names=("S27", "ISC-027"),
         tuya_names=("027",),
         note="Bluetooth only, pit probe + 3 meat probes. Protocol from 777Timo/inkbird-ble-ha.",

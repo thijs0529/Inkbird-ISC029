@@ -93,9 +93,14 @@ class FakeBle:
 class FakeHass:
     def __init__(self):
         self.bus = types.SimpleNamespace(async_fire=lambda *a, **k: None)
+        self.tasks = []
 
     def async_create_task(self, coro):
-        coro.close()
+        self.tasks.append(coro)
+
+    def run_tasks(self):
+        while self.tasks:
+            asyncio.run(self.tasks.pop(0))
 
 
 def make(model):
@@ -113,6 +118,10 @@ def make(model):
     c._cook_saved = 0.0
     c.targets_fn = lambda: [None] * co.MEAT_PROBES
     c.preset_fn = lambda: None
+    c.guard = co.OvershootGuard()
+    c._guard_store = co.Store()
+    c._guard_written = None
+    c._guard_write_at = 0.0
     return c
 
 
@@ -165,3 +174,28 @@ def test_029_still_uses_its_frames():
         asyncio.run(c.async_write_device_alarm(0, 70))
     except co.HomeAssistantError as err:
         assert "no probe alarms" in str(err)
+
+
+def test_027_anti_overshoot_steers_pit_target(monkeypatch):
+    c = make("isc027bw")
+    c._ble_frame("fff1", frames.encode_027_fan(bytes(20), True))
+    c._ble_frame("fff3", frames.encode_027_targets(bytes(20), pit_target_c=110))
+    c._ble_frame("fff2", struct.pack("<HHHHB", 1220, 6000, 6000, 6000, 100) + bytes(11))  # pit 50 °C
+    c.hass.run_tasks()
+    clock = [1000.0]
+    monkeypatch.setattr(co.time, "time", lambda: clock[0])
+    asyncio.run(c.async_set_anti_overshoot(True))
+    c.hass.run_tasks()
+    # approach: the controller gets 110 - 12 = 98 °C, the number still shows 110
+    assert c.guard.phase == "approach" and round(c.data.grill_target_c) == 98
+    assert c.pit_target_c == 110
+    # pit far above target -> brake: regulation off
+    clock[0] += 60
+    pit_f10 = round((120 * 1.8 + 32) * 10)
+    c._ble_frame("fff2", struct.pack("<HHHHB", pit_f10, 6000, 6000, 6000, 0) + bytes(11))
+    c.hass.run_tasks()
+    assert c.guard.phase == "brake" and c.data.fan_on is False
+    # switching it off restores the real target
+    clock[0] += 60
+    asyncio.run(c.async_set_anti_overshoot(False))
+    assert round(c.data.grill_target_c) == 110 and c.data.fan_on is True

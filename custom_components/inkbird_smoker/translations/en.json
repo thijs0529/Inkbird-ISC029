@@ -147,6 +147,16 @@
           "finished": "Finished",
           "none": "No cook yet"
         }
+      },
+      "anti_overshoot": {
+        "name": "Anti-overshoot",
+        "state": {
+          "off": "Off",
+          "approach": "Approaching (lower target)",
+          "ramp": "Stepping up",
+          "hold": "Holding target",
+          "brake": "Brake (fan off)"
+        }
       }
     },
     "binary_sensor": {
@@ -169,6 +179,9 @@
       },
       "alerts": {
         "name": "Alerts"
+      },
+      "anti_overshoot": {
+        "name": "Anti-overshoot (experimental)"
       }
     },
     "number": {

@@ -36,6 +36,7 @@ and only creates what that model has.
 - 📱 **Live Activity** (iOS) / **Live Update** (Android) on the lock screen
 - 🔋 **Wireless probes** — battery and *in charger* (ISC-029BW)
 - 📟 **Alarm in the controller** — beeps without Home Assistant (ISC-027BW, ISC-007BW)
+- 📉 **Anti-overshoot** 🧪 — HA steers the pit target and learns per cook (ISC-027BW)
 - 📡 **No cloud while cooking** — fully local
 
 ---
@@ -124,6 +125,26 @@ No wireless probes, so no battery / charger entities.
 
 📟 Set **Probe N alarm on controller** to let the controller beep by itself (0 = off).
 
+**📉 Anti-overshoot (experimental)**
+
+The ISC-027BW tends to blow at full speed until the pit target and then overshoot,
+especially on a kamado. Switch on **Anti-overshoot** and set your pit target as usual:
+
+| Phase | What happens |
+|---|---|
+| ⬇️ Approaching | Controller gets a lower target (your target − learned offset, start 12 °C) |
+| 🪜 Stepping up | +3 °C every 2 min, only while the pit rises < 1 °C/min |
+| 🎯 Holding | Controller has your real target |
+| 🛑 Brake | Pit ≥ 8 °C above target → fan off until within 2 °C |
+
+After each cook the overshoot is measured and the offset adjusts (4–30 °C). The
+**Anti-overshoot** sensor shows the phase, the learned offset and the last overshoot.
+Your pit target number keeps showing *your* target; *Pit target* shows what the
+controller currently has. Pit-deviation alerts use your target.
+
+> Still light only a small amount of charcoal: no controller can take back heat that is
+> already in the fire.
+
 </details>
 
 <details>
@@ -180,6 +201,7 @@ Pulled pork: 110 / 95
 | Preset | Select | all |
 | Alerts · Stop alarm | Switch · Button | all |
 | Probe N alarm on controller | Number | 027 · 007 |
+| Anti-overshoot (experimental) | Switch + Sensor | 027 |
 | Probe 3/4 battery · in charger | Sensor · Binary sensor | 029 |
 | Connection · Online · Raw data | Diagnostic | all |
 
@@ -238,6 +260,7 @@ Temperatures °F × 10, little endian, `6000` = no probe, CRC16/Modbus at the en
 - [ ] ISC-029BW: probe alarm in the controller (find where the app stores it)
 - [ ] ISC-029BW: full control over Bluetooth only
 - [ ] Confirm ISC-028-BW and ISC-007BW with Raw data from owners
+- [ ] Anti-overshoot: tune on real cooks, then offer it for the other models
 
 ---
 
