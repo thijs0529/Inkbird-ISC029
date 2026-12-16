@@ -73,7 +73,7 @@ MODELS: dict[str, Model] = {
         anti_overshoot=True,
         ble_names=("S27", "ISC-027"),
         tuya_names=("027",),
-        note="Bluetooth only, pit probe + 3 meat probes. Protocol from 777Timo/inkbird-ble-ha.",
+        note="Bluetooth (Wi-Fi not supported yet), pit probe + 3 meat probes. Protocol from 777Timo/inkbird-ble-ha.",
     ),
     "isc007bw": Model(
         key="isc007bw",
@@ -84,7 +84,7 @@ MODELS: dict[str, Model] = {
         ble_names=("ISC-007", "ISC007"),
         tuya_names=("007",),
         experimental=True,
-        note="Bluetooth, pit probe + 2 meat probes. Protocol from the Home Assistant community forum.",
+        note="Bluetooth (Wi-Fi not supported yet), pit probe + 2 meat probes. Protocol from the Home Assistant community forum.",
     ),
 }
 

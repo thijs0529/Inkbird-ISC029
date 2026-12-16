@@ -57,8 +57,11 @@ Primo, Vision Grill, Weber and other kamado and charcoal grills.</sub>
 |---|---|---|---|---|
 | 🟢 | **ISC-029BW** | 🔵 Bluetooth + 📶 Wi-Fi | pit + 2 wired + 2 wireless | ✅ tested |
 | 🟡 | **ISC-028-BW** | 🔵 Bluetooth + 📶 Wi-Fi | pit + wired | 🧪 experimental |
-| 🟡 | **ISC-027BW** | 🔵 Bluetooth | pit + 3 | 🧪 protocol by [777Timo](https://github.com/777Timo/inkbird-ble-ha) |
-| 🟡 | **ISC-007BW** | 🔵 Bluetooth | pit + 2 | 🧪 protocol from the [HA forum](https://community.home-assistant.io/t/inkbird-isc-007bw-bbq-controller-via-bluetooth/598855) |
+| 🟡 | **ISC-027BW** | 🔵 Bluetooth (📶 Wi-Fi not yet) | pit + 3 | 🧪 protocol by [777Timo](https://github.com/777Timo/inkbird-ble-ha) |
+| 🟡 | **ISC-007BW** | 🔵 Bluetooth (📶 Wi-Fi not yet) | pit + 2 | 🧪 protocol from the [HA forum](https://community.home-assistant.io/t/inkbird-isc-007bw-bbq-controller-via-bluetooth/598855) |
+
+All models have Bluetooth **and** Wi-Fi; for the ISC-027BW and ISC-007BW only Bluetooth is
+supported so far.
 
 🧪 = works on paper, not yet confirmed on hardware. Own one? Open an
 [issue](https://github.com/thijs0529/Inkbird-Smoker-Controller/issues) with the **Raw data** sensor.
@@ -163,14 +166,15 @@ sensor not being `cooking`.
 <br>
 
 Same steps as the **ISC-029BW**: pair in Smart Life / Tuya Smart, add the integration,
-pick **ISC-028-BW** and choose *Find automatically*, *Manual* or *Bluetooth only*.
+pick **ISC-028-BW** and choose *Smart Life app login*, *Tuya IoT project*, *Manual* or
+*Bluetooth only*.
 
 No wireless probes, so no battery / charger entities.
 
 </details>
 
 <details>
-<summary><b>🟡 ISC-027BW</b> — Bluetooth only</summary>
+<summary><b>🟡 ISC-027BW</b> — Bluetooth (Wi-Fi not supported yet)</summary>
 
 <br>
 
@@ -203,7 +207,7 @@ controller currently has. Pit-deviation alerts use your target.
 </details>
 
 <details>
-<summary><b>🟡 ISC-007BW</b> — Bluetooth</summary>
+<summary><b>🟡 ISC-007BW</b> — Bluetooth (Wi-Fi not supported yet)</summary>
 
 <br>
 
@@ -339,6 +343,7 @@ Temperatures °F × 10, little endian, `6000` = no probe, CRC16/Modbus at the en
 - [ ] ISC-029BW: probe alarm in the controller (find where the app stores it)
 - [ ] ISC-029BW: full control over Bluetooth only
 - [ ] Confirm ISC-028-BW and ISC-007BW with Raw data from owners
+- [ ] Wi-Fi for the ISC-027BW and ISC-007BW (they are Tuya-based too) — needs a data log from an owner
 - [ ] Fixed (manual) fan speed, separate from the automatic mode — ISC-007BW first
 - [ ] Anti-overshoot: tune on real cooks, then offer it for the other models
 
