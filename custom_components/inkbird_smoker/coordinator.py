@@ -424,7 +424,7 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
     async def _write_tuya_frames(
         self, *, fan_on: bool | None = None, grill_target_f10: int | None = None
     ) -> None:
-        """ISC-029BW / ISC-028-BW: send the last settings frame back with fields changed."""
+        """ISC-029BW / ISC-028BW: send the last settings frame back with fields changed."""
         base = self.data.settings_raw
         if base is None:
             raise HomeAssistantError(

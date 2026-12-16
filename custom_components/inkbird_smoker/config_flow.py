@@ -1,4 +1,4 @@
-"""Config flow for Inkbird smoker controllers (ISC-007BW, ISC-027BW, ISC-028-BW, ISC-029BW).
+"""Config flow for Inkbird smoker controllers (ISC-007BW, ISC-027BW, ISC-028BW, ISC-029BW).
 
 Setup paths:
 1. Bluetooth discovery: Home Assistant finds the controller on its own and the
@@ -83,6 +83,7 @@ from .const import (
     PROTOCOL_VERSIONS,
     TUYA_REGIONS,
 )
+from .messages import text
 from .migrations import CONFIG_MINOR_VERSION, CONFIG_VERSION
 from .models import (
     DEFAULT_MODEL,
@@ -256,7 +257,9 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
             )
             for m in MODELS.values()
         ]
-        devices = [SelectOptionDict(value="auto", label="Find it by its Bluetooth name")] + [
+        devices = [
+            SelectOptionDict(value="auto", label=text(self.hass.config.language, "ble_auto"))
+        ] + [
             SelectOptionDict(value=addr, label=f"{name} ({addr})")
             for addr, (name, _key) in seen.items()
         ]

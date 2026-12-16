@@ -5,7 +5,7 @@
 <h1 align="center">Inkbird Smoker Controller for Home Assistant</h1>
 
 <p align="center">
-  <b>ISC-029BW · ISC-028-BW · ISC-027BW · ISC-007BW</b><br>
+  <b>ISC-029BW · ISC-028BW · ISC-027BW · ISC-007BW</b><br>
   Local Bluetooth + Wi-Fi · pit control · probe alerts · HACS
 </p>
 
@@ -21,7 +21,7 @@
 One integration for INKBIRD BBQ, smoker and kamado controllers. It recognises your model
 and only creates what that model has.
 
-<sub>🔎 Also known as: ISC-029-BW · ISC029BW · ISC-028BW · ISC028 · ISC-027BW 2.0 · S27 · ISC007BW —
+<sub>🔎 Also known as: ISC-029-BW · ISC029BW · ISC-028-BW · ISC028 · ISC-027BW 2.0 · S27 · ISC007BW —
 Inkbird smoker fan controller / BBQ temperature controller for Kamado Joe, Big Green Egg,
 Primo, Vision Grill, Weber and other kamado and charcoal grills.</sub>
 
@@ -70,7 +70,7 @@ Primo, Vision Grill, Weber and other kamado and charcoal grills.</sub>
 | | Model | Connection | Probes | Status |
 |---|---|---|---|---|
 | 🟢 | **ISC-029BW** | 🔵 Bluetooth + 📶 Wi-Fi | pit + 2 wired + 2 wireless | ✅ tested |
-| 🟡 | **ISC-028-BW** | 🔵 Bluetooth + 📶 Wi-Fi | pit + wired | 🧪 experimental |
+| 🟡 | **ISC-028BW** | 🔵 Bluetooth + 📶 Wi-Fi | pit + wired | 🧪 experimental |
 | 🟡 | **ISC-027BW** | 🔵 Bluetooth (📶 Wi-Fi not yet) | pit + 3 | 🧪 protocol by [777Timo](https://github.com/777Timo/inkbird-ble-ha) |
 | 🟡 | **ISC-007BW** | 🔵 Bluetooth + 📶 Wi-Fi (Wi-Fi untested) | pit + 2 | 🧪 protocol from the [HA forum](https://community.home-assistant.io/t/inkbird-isc-007bw-bbq-controller-via-bluetooth/598855) |
 
@@ -178,12 +178,12 @@ sensor not being `cooking`.
 </details>
 
 <details>
-<summary><b>🟡 ISC-028-BW</b> — Bluetooth + Wi-Fi</summary>
+<summary><b>🟡 ISC-028BW</b> — Bluetooth + Wi-Fi</summary>
 
 <br>
 
 Same steps as the **ISC-029BW**: pair in Smart Life / Tuya Smart, add the integration,
-pick **ISC-028-BW** and choose *Smart Life app login*, *Tuya IoT project*, *Manual* or
+pick **ISC-028BW** and choose *Smart Life app login*, *Tuya IoT project*, *Manual* or
 *Bluetooth only*.
 
 No wireless probes, so no battery / charger entities.
@@ -328,7 +328,7 @@ Pulled pork: 110 / 95
 ## 🛠️ Protocol notes
 
 <details>
-<summary>ISC-029BW / ISC-028-BW — Tuya DP + BLE <code>FFF0</code></summary>
+<summary>ISC-029BW / ISC-028BW — Tuya DP + BLE <code>FFF0</code></summary>
 
 <br>
 
@@ -455,7 +455,7 @@ Download the diagnostics (**Settings → Devices & services → Inkbird Smoker C
 
 - [ ] ISC-029BW: probe alarm in the controller (find where the app stores it)
 - [ ] ISC-029BW: full control over Bluetooth only
-- [ ] Confirm ISC-028-BW and ISC-007BW with diagnostics from owners
+- [ ] Confirm ISC-028BW and ISC-007BW with diagnostics from owners
 - [ ] Wi-Fi for the ISC-027BW (Tuya-based too) — needs a data log from an owner
 - [ ] Confirm ISC-007BW over Wi-Fi and its fixed fan speed on real hardware
 - [ ] Fixed (manual) fan speed for the other models

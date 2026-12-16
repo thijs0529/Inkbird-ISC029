@@ -3,7 +3,7 @@
 Thanks for helping! The most useful contributions:
 
 ## 🧪 Test a model
-Own an ISC-007BW, ISC-027BW or ISC-028-BW? Install the integration, try it and open a
+Own an ISC-007BW, ISC-027BW or ISC-028BW? Install the integration, try it and open a
 [test report](https://github.com/thijs0529/Inkbird-Smoker-Controller/issues/new/choose) with
 the **diagnostics** file. "It works" is valuable too — that is how a model becomes ✅ tested.
 

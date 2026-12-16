@@ -11,7 +11,7 @@ body:
     id: model
     attributes:
       label: Model
-      options: [ISC-029BW, ISC-028-BW, ISC-027BW, ISC-007BW, Other]
+      options: [ISC-029BW, ISC-028BW, ISC-027BW, ISC-007BW, Other]
     validations:
       required: true
   - type: dropdown

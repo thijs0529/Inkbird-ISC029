@@ -23,6 +23,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "cook_lid": "lid opened {count}×",
         "seen": "Seen",
         "pit": "Pit",
+        "ble_auto": "Find it by its Bluetooth name",
     },
     "nl": {
         "near_title": "⏳ Probe {n} bijna klaar",
@@ -42,6 +43,7 @@ TEXTS: dict[str, dict[str, str]] = {
         "cook_lid": "deksel {count}× open",
         "seen": "Gezien",
         "pit": "Grill",
+        "ble_auto": "Zoeken op Bluetooth-naam",
     },
 }
 

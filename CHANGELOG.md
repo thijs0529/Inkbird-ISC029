@@ -3,6 +3,10 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.8.1
+- ✏️ Model names written the same everywhere: ISC-029BW · ISC-028BW · ISC-027BW · ISC-007BW
+- 🇳🇱 "Find it by its Bluetooth name" is translated too
+
 ## 3.8.0
 - 🩺 **Download diagnostics** (Settings → Devices & services → ⋮): all raw data, with the
   local key, IP, device ID and Bluetooth address removed
@@ -43,7 +47,7 @@ and settings are kept across updates (see README → Updates).
 - New integration domain `inkbird_smoker`; repository renamed to Inkbird-Smoker-Controller
 
 ## 2.0.0
-- 🔥 **Multi-model**: ISC-029BW, ISC-028-BW, ISC-027BW, ISC-007BW, detected automatically
+- 🔥 **Multi-model**: ISC-029BW, ISC-028BW, ISC-027BW, ISC-007BW, detected automatically
 
 ## 1.2.0
 - ⏱️ Time to done, 🧱 stall detection, 🚪 lid-open detection, 📒 cook log
