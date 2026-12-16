@@ -1,0 +1,236 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "bluetooth_confirm": {
+        "title": "Inkbird {model} gevonden",
+        "description": "Er is een Inkbird {model} gevonden via Bluetooth.\n\n{note}\n\nGa verder om hem in te stellen."
+      },
+      "cloud": {
+        "title": "Tuya IoT-project",
+        "description": "Koppel de controller in de Smart Life- of Tuya Smart-app, koppel dat app-account aan een gratis Tuya IoT-cloudproject en vul hier de sleutels in (zie de README). Ze worden één keer gebruikt om de local key op te halen en niet opgeslagen.",
+        "data": {
+          "tuya_region": "Datacenter",
+          "tuya_access_id": "Access ID / Client ID",
+          "tuya_access_secret": "Access Secret / Client Secret"
+        }
+      },
+      "pick": {
+        "title": "Kies je controller",
+        "data": {
+          "device_id": "Controller"
+        }
+      },
+      "manual": {
+        "title": "Wifi-verbinding",
+        "description": "De controller is niet automatisch gevonden op je netwerk. Vul het IP-adres in (zie je router) en controleer device-ID en local key.",
+        "data": {
+          "host": "IP-adres",
+          "device_id": "Device-ID",
+          "local_key": "Local key",
+          "protocol_version": "Tuya-protocolversie"
+        }
+      },
+      "alerts": {
+        "title": "Meldingen",
+        "description": "Kies waar meldingen heen gaan. Welke meldingen verstuurd worden, kies je in de volgende stap. De mobiele app krijgt een kritieke melding als een probe klaar is (iPhone: ook op stil). De Live Activity toont alle probes op het vergrendelscherm van één telefoon.",
+        "data": {
+          "notify_targets": "Meldingen sturen naar",
+          "live_activity_target": "Live Activity / Live Update op",
+          "repeat_done_alert": "'Probe klaar'-melding herhalen tot je bevestigt (3× per 3 s, dan 30 s pauze)"
+        }
+      },
+      "user": {
+        "title": "Inkbird smoker-controller",
+        "description": "Kies je model. Als de controller binnen Bluetooth-bereik is, staat hij hieronder en is het model al gekozen.",
+        "data": {
+          "model": "Model",
+          "ble_address": "Bluetooth-apparaat"
+        }
+      },
+      "connection": {
+        "title": "Verbinding",
+        "description": "Hoe moet Home Assistant met de controller verbinden? Bluetooth wordt automatisch gebruikt als hij in bereik is; via wifi blijft hij overal op je netwerk bereikbaar.",
+        "menu_options": {
+          "cloud": "Wifi, automatisch vinden (Tuya-account, aanbevolen)",
+          "manual": "Wifi, IP-adres, device-ID en local key invullen",
+          "bluetooth_only": "Alleen Bluetooth (uitlezen werkt; voor grilldoel en bijregelen heeft dit model eenmalig wifi nodig)"
+        }
+      },
+      "alert_types": {
+        "title": "Soorten meldingen",
+        "description": "Kies welke meldingen verstuurd worden. Waar ze heen gaan, stel je in bij Meldingen. De Live Activity valt hier niet onder.",
+        "data": {
+          "alert_kinds": "Deze meldingen sturen"
+        }
+      }
+    },
+    "error": {
+      "cloud_auth": "De Tuya-cloud weigert deze sleutels of het datacenter klopt niet.",
+      "no_devices": "Geen Inkbird smoker-controller gevonden in dit Tuya-project. Is je app-account aan het project gekoppeld?",
+      "cannot_connect": "Kan niet verbinden. Controleer het IP-adres en of de controller aan staat.",
+      "invalid_auth": "Verkeerde local key of protocolversie.",
+      "unknown": "Onverwachte fout, zie het logboek."
+    },
+    "abort": {
+      "already_configured": "Deze controller is al ingesteld.",
+      "not_supported": "Dit Bluetooth-apparaat is geen ondersteunde Inkbird smoker-controller."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Inkbird smoker-controller",
+        "menu_options": {
+          "alerts": "Meldingen: waarheen",
+          "alert_types": "Meldingen: welke",
+          "thresholds": "Meldingsgrenzen",
+          "presets": "Kookpresets"
+        }
+      },
+      "alerts": {
+        "title": "Meldingen",
+        "data": {
+          "notify_targets": "Meldingen sturen naar",
+          "live_activity_target": "Live Activity / Live Update op",
+          "repeat_done_alert": "'Probe klaar'-melding herhalen tot je bevestigt (3× per 3 s, dan 30 s pauze)"
+        }
+      },
+      "thresholds": {
+        "title": "Meldingsgrenzen",
+        "data": {
+          "near_done_offset": "'Bijna klaar'-melding zoveel graden vóór het doel",
+          "pit_deviation": "Melden als de grill zoveel afwijkt van het doel",
+          "pit_deviation_minutes": "... gedurende minstens",
+          "offline_minutes": "Melden als de controller offline is gedurende"
+        }
+      },
+      "presets": {
+        "title": "Kookpresets",
+        "description": "Eén preset per regel als **Naam: grill / kern** in °C, bijvoorbeeld `Brisket klaar: 130 / 95`.",
+        "data": {
+          "presets": "Presets"
+        }
+      },
+      "alert_types": {
+        "title": "Soorten meldingen",
+        "description": "Kies welke meldingen verstuurd worden. Waar ze heen gaan, stel je in bij Meldingen. De Live Activity valt hier niet onder.",
+        "data": {
+          "alert_kinds": "Deze meldingen sturen"
+        }
+      }
+    },
+    "error": {
+      "no_presets": "Geen geldige regel gevonden. Gebruik het formaat Naam: grill / kern."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "pit": {
+        "name": "Grill"
+      },
+      "probe": {
+        "name": "Probe {number}"
+      },
+      "pit_target": {
+        "name": "Doeltemperatuur grill"
+      },
+      "fan_speed": {
+        "name": "Ventilatorsnelheid"
+      },
+      "source": {
+        "name": "Bron",
+        "state": {
+          "bluetooth": "Bluetooth",
+          "wifi": "Wifi",
+          "offline": "Offline"
+        }
+      },
+      "raw": {
+        "name": "Ruwe data"
+      },
+      "probe_battery": {
+        "name": "Batterij probe {number}"
+      },
+      "probe_eta": {
+        "name": "Probe {number} klaar om"
+      },
+      "cook_log": {
+        "name": "Kookverslag",
+        "state": {
+          "cooking": "Bezig",
+          "finished": "Klaar",
+          "none": "Nog geen cook"
+        }
+      },
+      "anti_overshoot": {
+        "name": "Anti-overshoot",
+        "state": {
+          "off": "Uit",
+          "approach": "Naderen (lager doel)",
+          "ramp": "Stapsgewijs omhoog",
+          "hold": "Doel vasthouden",
+          "brake": "Rem (ventilator uit)"
+        }
+      }
+    },
+    "binary_sensor": {
+      "online": {
+        "name": "Online"
+      },
+      "probe_stall": {
+        "name": "Probe {number} stall"
+      },
+      "lid_open": {
+        "name": "Deksel open"
+      },
+      "probe_docked": {
+        "name": "Probe {number} in lader"
+      }
+    },
+    "switch": {
+      "regulation": {
+        "name": "Bijregelen"
+      },
+      "alerts": {
+        "name": "Meldingen"
+      },
+      "anti_overshoot": {
+        "name": "Anti-overshoot (experimenteel)"
+      }
+    },
+    "number": {
+      "pit_target_set": {
+        "name": "Grilldoel instellen"
+      },
+      "probe_target": {
+        "name": "Probe {number} doel"
+      },
+      "device_alarm": {
+        "name": "Probe {number} alarm op controller"
+      }
+    },
+    "select": {
+      "preset": {
+        "name": "Preset"
+      }
+    },
+    "button": {
+      "stop_alarm": {
+        "name": "Alarm stoppen"
+      }
+    }
+  },
+  "selector": {
+    "alert_kinds": {
+      "options": {
+        "done": "🔔 Probe klaar (kritiek, herhaalt tot je op Gezien tikt)",
+        "near_done": "⏳ Probe bijna klaar (met verwachte tijd)",
+        "stall": "🧱 Stall begin en einde",
+        "pit": "🌡️ Grill wijkt af van doel",
+        "offline": "📡 Controller offline",
+        "cook": "📒 Cook klaar (verslag)"
+      }
+    }
+  }
+}
