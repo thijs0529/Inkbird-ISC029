@@ -32,7 +32,8 @@
   ],
   "config_flow": true,
   "dependencies": [
-    "bluetooth_adapters"
+    "bluetooth_adapters",
+    "network"
   ],
   "documentation": "https://github.com/thijs0529/Inkbird-Smoker-Controller",
   "integration_type": "device",
@@ -46,5 +47,5 @@
     "tinytuya>=1.13.0",
     "tuya-device-sharing-sdk>=0.2.1"
   ],
-  "version": "3.8.1"
+  "version": "3.9.0"
 }

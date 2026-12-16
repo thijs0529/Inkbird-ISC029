@@ -81,3 +81,21 @@ def test_027_temps_fan_targets():
     dec = frames.decode_027_targets(tg)
     assert dec.pit_target_c == 110.0 and dec.alarms_c[0] == 70.0 and dec.alarms_c[2] is None
     assert struct.unpack_from("<H", tg, 8)[0] == frames.F10_ALARM_OFF
+
+
+def test_model_label_and_icons():
+    messages = _load("messages")
+    m029 = models.model_from_ble_name("ISC-029-BW")
+    en = messages.model_label("en", m029)
+    assert en.startswith("ISC-029BW · Bluetooth + Wi-Fi · 4 probes (2 wireless)")
+    assert "tested" in en
+    nl = messages.model_label("nl", models.model_from_ble_name("S27"))
+    assert nl.startswith("ISC-027BW") and "experimenteel" in nl.lower()
+    # every icon in icons.json belongs to a translated entity
+    import json
+
+    icons = json.loads((PKG / "icons.json").read_text())["entity"]
+    names = json.loads((PKG / "translations" / "en.json").read_text())["entity"]
+    for platform, keys in icons.items():
+        for key in keys:
+            assert key in names[platform], f"{platform}.{key}"

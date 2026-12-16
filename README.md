@@ -157,6 +157,8 @@ sensor not being `cooking`.
 
 1. In **Smart Life** / **Tuya Smart**: **Me → ⚙️ Settings → Account and Security → User Code**
 2. Enter that code in Home Assistant, scan the QR code with the app and confirm
+   > 📱 Setting up Home Assistant on the same phone? Open the setup on a computer or tablet,
+   > or take a screenshot of the QR code and show it on a second screen.
 3. The controller, its device ID and local key are found automatically (nothing is stored)
 
 <details>
@@ -321,7 +323,17 @@ Pulled pork: 110 / 95
 | Probe 3/4 battery · in charger | Sensor · Binary sensor | 029 |
 | Connection · Online · Raw data | Diagnostic | all |
 
-📊 Example dashboard: [`examples/dashboard.yaml`](examples/dashboard.yaml)
+### 📊 Example dashboard
+
+[`examples/dashboard.yaml`](examples/dashboard.yaml) — a ready-made sections dashboard with
+standard cards only (no extra frontend installs): pit gauge, pit target, regulation, fan,
+preset, one block per probe with target and *done at*, cook summary and an 8-hour graph.
+Probes that are not plugged in are hidden automatically.
+
+1. **Settings → Dashboards → Add dashboard → New dashboard from scratch**, open it
+2. ✏️ → ⋮ → **Raw configuration editor**, paste the file
+3. Replace `inkbird_isc_029bw` with the prefix of your entity IDs
+   (e.g. `sensor.backyard_inkbird_isc_029bw_pit` → `backyard_inkbird_isc_029bw`)
 
 ---
 
@@ -394,6 +406,18 @@ Temperatures °F × 10, little endian, `6000` = no probe, CRC16/Modbus at the en
   [ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy.html) with
   `active: true` within ~10 m. **Shelly** devices scan passively and cannot connect.
 - Add it manually: **Add integration → Inkbird Smoker Controller** and pick the model.
+
+</details>
+
+<details>
+<summary><b>"Controller not found on your network" during setup</b></summary>
+
+<br>
+
+Home Assistant first asks Tuya's LAN broadcast, then scans its own network(s) for port
+6668. Still nothing? The controller is asleep or on another network/VLAN: wake it up in
+the app, then choose **Manual** and type its IP address (your router shows it — give it a
+fixed IP while you're there). Device ID and local key are kept from the login.
 
 </details>
 

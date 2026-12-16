@@ -24,6 +24,10 @@ TEXTS: dict[str, dict[str, str]] = {
         "seen": "Seen",
         "pit": "Pit",
         "ble_auto": "Find it by its Bluetooth name",
+        "wireless": "wireless",
+        "probes": "probes",
+        "tested": "✅ tested",
+        "experimental": "🧪 experimental",
     },
     "nl": {
         "near_title": "⏳ Probe {n} bijna klaar",
@@ -44,6 +48,10 @@ TEXTS: dict[str, dict[str, str]] = {
         "seen": "Gezien",
         "pit": "Grill",
         "ble_auto": "Zoeken op Bluetooth-naam",
+        "wireless": "draadloos",
+        "probes": "probes",
+        "tested": "✅ getest",
+        "experimental": "🧪 experimenteel",
     },
 }
 
@@ -53,3 +61,13 @@ def text(language: str | None, key: str, **values: Any) -> str:
     lang = (language or "en").split("-")[0].lower()
     table = TEXTS.get(lang, TEXTS["en"])
     return table.get(key, TEXTS["en"][key]).format(**values)
+
+
+def model_label(language: str | None, model: Any) -> str:
+    """Short one-line label: "ISC-029BW · Bluetooth + Wi-Fi · 4 probes (2 wireless) · ✅ tested"."""
+    conn = "Bluetooth + Wi-Fi" if model.wifi else "Bluetooth"
+    probes = f"{model.meat_probes} {text(language, 'probes')}"
+    if model.wireless:
+        probes += f" ({len(model.wireless)} {text(language, 'wireless')})"
+    status = text(language, "experimental" if model.experimental else "tested")
+    return f"{model.name} · {conn} · {probes} · {status}"

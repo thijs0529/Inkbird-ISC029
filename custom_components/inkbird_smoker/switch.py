@@ -36,7 +36,6 @@ class RegulationSwitch(InkbirdEntity, SwitchEntity):
     """
 
     _attr_translation_key = "regulation"
-    _attr_icon = "mdi:fan-auto"
 
     def __init__(self, rt: InkbirdRuntime) -> None:
         super().__init__(rt, "regulation")
@@ -56,7 +55,6 @@ class AlertsSwitch(InkbirdEntity, SwitchEntity, RestoreEntity):
     """Master switch for cook alerts and the Live Activity."""
 
     _attr_translation_key = "alerts"
-    _attr_icon = "mdi:bell-ring"
 
     def __init__(self, rt: InkbirdRuntime) -> None:
         super().__init__(rt, "alerts")
@@ -91,7 +89,6 @@ class AntiOvershootSwitch(InkbirdEntity, SwitchEntity, RestoreEntity):
     """Experimental: Home Assistant steers the pit target to avoid overshoot."""
 
     _attr_translation_key = "anti_overshoot"
-    _attr_icon = "mdi:chart-bell-curve-cumulative"
 
     def __init__(self, rt: InkbirdRuntime) -> None:
         super().__init__(rt, "anti_overshoot")

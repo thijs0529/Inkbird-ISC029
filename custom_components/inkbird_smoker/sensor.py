@@ -189,7 +189,6 @@ class ProbeEtaSensor(InkbirdEntity, SensorEntity):
 
     _attr_translation_key = "probe_eta"
     _attr_device_class = SensorDeviceClass.TIMESTAMP
-    _attr_icon = "mdi:timer-sand"
 
     def __init__(self, rt: InkbirdRuntime, index: int) -> None:
         super().__init__(rt, f"probe_{index + 1}_eta")
@@ -215,7 +214,6 @@ class CookLogSensor(InkbirdEntity, SensorEntity):
     _attr_translation_key = "cook_log"
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = ["cooking", "finished", "none"]
-    _attr_icon = "mdi:notebook-outline"
 
     def __init__(self, rt: InkbirdRuntime) -> None:
         super().__init__(rt, "cook_log")
@@ -254,7 +252,6 @@ class AntiOvershootSensor(InkbirdEntity, SensorEntity):
     _attr_translation_key = "anti_overshoot"
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = PHASES
-    _attr_icon = "mdi:chart-bell-curve-cumulative"
 
     def __init__(self, rt: InkbirdRuntime) -> None:
         super().__init__(rt, "anti_overshoot_phase")

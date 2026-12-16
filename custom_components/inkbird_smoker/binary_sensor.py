@@ -55,7 +55,6 @@ class StallSensor(InkbirdEntity, BinarySensorEntity):
     """Meat probe in the stall: 60-80 °C and under 2 °C rise in 30 minutes."""
 
     _attr_translation_key = "probe_stall"
-    _attr_icon = "mdi:turtle"
 
     def __init__(self, rt: InkbirdRuntime, index: int) -> None:
         super().__init__(rt, f"probe_{index + 1}_stall")

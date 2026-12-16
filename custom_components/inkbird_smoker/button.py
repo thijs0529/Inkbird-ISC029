@@ -20,7 +20,6 @@ async def async_setup_entry(
 
 class StopAlarmButton(InkbirdEntity, ButtonEntity):
     _attr_translation_key = "stop_alarm"
-    _attr_icon = "mdi:alarm-off"
 
     def __init__(self, rt: InkbirdRuntime) -> None:
         super().__init__(rt, "stop_alarm")

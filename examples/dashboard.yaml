@@ -1,150 +1,418 @@
-# Example BBQ dashboard for Inkbird Smoker Controller.
-# Settings → Dashboards → Add dashboard → "New dashboard from scratch",
-# open it, pencil → ⋮ → Raw configuration editor, paste this.
-# Entity IDs below are for an ISC-029BW (device "Inkbird ISC-029BW", Home Assistant
-# in English). Other model? Replace "inkbird_isc_029bw" with your device, e.g.
-# "inkbird_isc_027bw", and drop the probe cards your model does not have.
-title: BBQ
+# Inkbird Smoker Controller — example dashboard
+# Sections view with standard cards only: no extra frontend installs needed.
+#
+# 1. Settings → Dashboards → Add dashboard → "New dashboard from scratch", open it.
+# 2. ✏️ → ⋮ → Raw configuration editor, paste this file and save.
+# 3. Replace every "inkbird_isc_029bw" with the prefix of YOUR entity IDs
+#    (Settings → Devices → your Inkbird → any entity → ⚙️, e.g.
+#    "sensor.buiten_inkbird_isc_029bw_pit" → prefix "buiten_inkbird_isc_029bw").
+#
+# Probes that are not plugged in are hidden automatically, and so is the wireless section.
+# ISC-007BW: 2 probes, ISC-027BW: 3 — delete the cards you don't need.
+# ISC-007BW over Wi-Fi: replace the "Automatic regulation" tile with
+#   select.<prefix>_fan_mode and add number.<prefix>_fixed_fan_speed.
 views:
-  - title: BBQ
-    path: bbq
-    icon: mdi:grill
-    type: sections
-    max_columns: 3
-    badges:
+- title: BBQ
+  path: bbq
+  icon: mdi:grill
+  type: sections
+  max_columns: 4
+  badges:
+  - type: entity
+    entity: sensor.inkbird_isc_029bw_connection
+    show_state: true
+    show_icon: true
+  - type: entity
+    entity: binary_sensor.inkbird_isc_029bw_lid_open
+    show_state: true
+    show_icon: true
+    color: orange
+    visibility:
+    - condition: state
+      entity: binary_sensor.inkbird_isc_029bw_lid_open
+      state: 'on'
+  - type: entity
+    entity: switch.inkbird_isc_029bw_alerts
+    show_state: true
+    show_icon: true
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Grill
+      icon: mdi:grill
+    - type: gauge
+      entity: sensor.inkbird_isc_029bw_pit
+      name: Pit
+      min: 0
+      max: 300
+      needle: true
+      segments:
+      - from: 0
+        color: '#4fc3f7'
+      - from: 90
+        color: '#43a047'
+      - from: 160
+        color: '#fb8c00'
+      - from: 230
+        color: '#e53935'
+      grid_options:
+        columns: 12
+        rows: auto
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_pit
+        state_not: unavailable
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_pit
+        state_not: unknown
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_pit
+      name: Pit probe not connected
+      icon: mdi:alert-circle-outline
+      color: red
+      hide_state: true
+      grid_options:
+        columns: 12
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_pit
+        state: unknown
+    - type: tile
+      entity: number.inkbird_isc_029bw_set_pit_target
+      name: Pit target
+      features:
+      - type: numeric-input
+        style: buttons
+      features_position: inline
+      grid_options:
+        columns: 12
+    - type: tile
+      entity: switch.inkbird_isc_029bw_automatic_regulation
+      name: Automatic regulation
+      grid_options:
+        columns: 12
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_fan_output
+      name: Fan output
+      grid_options:
+        columns: 12
+    - type: tile
+      entity: select.inkbird_isc_029bw_preset
+      name: Preset
+      hide_state: true
+      features:
+      - type: select-options
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Probes
+      icon: mdi:food-steak
+    - type: heading
+      heading: Probe 1
+      heading_style: subtitle
+      icon: mdi:thermometer-probe
+      badges:
       - type: entity
-        entity: sensor.inkbird_isc_029bw_connection
+        entity: binary_sensor.inkbird_isc_029bw_probe_1_stall
+        show_state: true
+        show_icon: true
+        color: amber
+        visibility:
+        - condition: state
+          entity: binary_sensor.inkbird_isc_029bw_probe_1_stall
+          state: 'on'
+      visibility: &id001
+      - &id002
+        condition: state
+        entity: sensor.inkbird_isc_029bw_probe_1
+        state_not: unavailable
+      - &id003
+        condition: state
+        entity: sensor.inkbird_isc_029bw_probe_1
+        state_not: unknown
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_probe_1
+      name: Core temperature
+      grid_options:
+        columns: 12
+      visibility: *id001
+    - type: tile
+      entity: number.inkbird_isc_029bw_probe_1_target
+      name: Target
+      features:
+      - type: numeric-input
+        style: buttons
+      features_position: inline
+      grid_options:
+        columns: 12
+      visibility: *id001
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_probe_1_done_at
+      name: Done at
+      grid_options:
+        columns: 12
+      visibility:
+      - *id002
+      - *id003
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_1_done_at
+        state_not: unavailable
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_1_done_at
+        state_not: unknown
+    - type: heading
+      heading: Probe 2
+      heading_style: subtitle
+      icon: mdi:thermometer-probe
+      badges:
       - type: entity
-        entity: switch.inkbird_isc_029bw_alerts
-        tap_action:
-          action: toggle
-    sections:
-      - type: grid
-        cards:
-          - type: heading
-            heading: Pit
-            icon: mdi:grill
-          - type: gauge
-            entity: sensor.inkbird_isc_029bw_pit
-            name: Pit temperature
-            min: 0
-            max: 350
-            needle: true
-            segments:
-              - { from: 0, color: "#4a90d9" }
-              - { from: 90, color: "#43a047", label: Low & slow }
-              - { from: 140, color: "#fb8c00", label: Roasting }
-              - { from: 220, color: "#e53935", label: Hot }
-            grid_options: { columns: full }
-          - type: tile
-            entity: switch.inkbird_isc_029bw_regulation
-            name: Regulation
-            tap_action: { action: toggle }
-            grid_options: { columns: 6 }
-          - type: tile
-            entity: sensor.inkbird_isc_029bw_fan_speed
-            name: Fan
-            grid_options: { columns: 6 }
-          - type: tile
-            entity: number.inkbird_isc_029bw_set_pit_target
-            name: Pit target
-            tap_action: { action: more-info }
-            features:
-              - type: numeric-input
-                style: buttons
-            grid_options: { columns: 6 }
-          - type: tile
-            entity: select.inkbird_isc_029bw_preset
-            name: Preset
-            features:
-              - type: select-options
-            grid_options: { columns: 6 }
-          - type: history-graph
-            title: Pit – last 6 hours
-            hours_to_show: 6
-            entities:
-              - entity: sensor.inkbird_isc_029bw_pit
-                name: Pit
-              - entity: sensor.inkbird_isc_029bw_pit_target
-                name: Target
-            grid_options: { columns: full }
+        entity: binary_sensor.inkbird_isc_029bw_probe_2_stall
+        show_state: true
+        show_icon: true
+        color: amber
+        visibility:
+        - condition: state
+          entity: binary_sensor.inkbird_isc_029bw_probe_2_stall
+          state: 'on'
+      visibility: &id004
+      - &id005
+        condition: state
+        entity: sensor.inkbird_isc_029bw_probe_2
+        state_not: unavailable
+      - &id006
+        condition: state
+        entity: sensor.inkbird_isc_029bw_probe_2
+        state_not: unknown
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_probe_2
+      name: Core temperature
+      grid_options:
+        columns: 12
+      visibility: *id004
+    - type: tile
+      entity: number.inkbird_isc_029bw_probe_2_target
+      name: Target
+      features:
+      - type: numeric-input
+        style: buttons
+      features_position: inline
+      grid_options:
+        columns: 12
+      visibility: *id004
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_probe_2_done_at
+      name: Done at
+      grid_options:
+        columns: 12
+      visibility:
+      - *id005
+      - *id006
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_2_done_at
+        state_not: unavailable
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_2_done_at
+        state_not: unknown
+  - type: grid
+    cards:
+    - type: heading
+      heading: Wireless probes
+      icon: mdi:access-point
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: sensor.inkbird_isc_029bw_probe_3
+          state_not: unknown
+        - condition: state
+          entity: sensor.inkbird_isc_029bw_probe_4
+          state_not: unknown
+    - type: heading
+      heading: Probe 3
+      heading_style: subtitle
+      icon: mdi:access-point
+      badges:
+      - type: entity
+        entity: binary_sensor.inkbird_isc_029bw_probe_3_stall
+        show_state: true
+        show_icon: true
+        color: amber
+        visibility:
+        - condition: state
+          entity: binary_sensor.inkbird_isc_029bw_probe_3_stall
+          state: 'on'
+      - type: entity
+        entity: sensor.inkbird_isc_029bw_probe_3_battery
+        show_state: true
+        show_icon: true
+      visibility: &id007
+      - &id008
+        condition: state
+        entity: sensor.inkbird_isc_029bw_probe_3
+        state_not: unavailable
+      - &id009
+        condition: state
+        entity: sensor.inkbird_isc_029bw_probe_3
+        state_not: unknown
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_probe_3
+      name: Core temperature
+      grid_options:
+        columns: 12
+      visibility: *id007
+    - type: tile
+      entity: number.inkbird_isc_029bw_probe_3_target
+      name: Target
+      features:
+      - type: numeric-input
+        style: buttons
+      features_position: inline
+      grid_options:
+        columns: 12
+      visibility: *id007
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_probe_3_done_at
+      name: Done at
+      grid_options:
+        columns: 12
+      visibility:
+      - *id008
+      - *id009
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_3_done_at
+        state_not: unavailable
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_3_done_at
+        state_not: unknown
+    - type: tile
+      entity: binary_sensor.inkbird_isc_029bw_probe_3_in_charger
+      name: In charger
+      grid_options:
+        columns: 12
+      visibility:
+      - condition: state
+        entity: binary_sensor.inkbird_isc_029bw_probe_3_in_charger
+        state: 'on'
+    - type: heading
+      heading: Probe 4
+      heading_style: subtitle
+      icon: mdi:access-point
+      badges:
+      - type: entity
+        entity: binary_sensor.inkbird_isc_029bw_probe_4_stall
+        show_state: true
+        show_icon: true
+        color: amber
+        visibility:
+        - condition: state
+          entity: binary_sensor.inkbird_isc_029bw_probe_4_stall
+          state: 'on'
+      - type: entity
+        entity: sensor.inkbird_isc_029bw_probe_4_battery
+        show_state: true
+        show_icon: true
+      visibility: &id010
+      - &id011
+        condition: state
+        entity: sensor.inkbird_isc_029bw_probe_4
+        state_not: unavailable
+      - &id012
+        condition: state
+        entity: sensor.inkbird_isc_029bw_probe_4
+        state_not: unknown
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_probe_4
+      name: Core temperature
+      grid_options:
+        columns: 12
+      visibility: *id010
+    - type: tile
+      entity: number.inkbird_isc_029bw_probe_4_target
+      name: Target
+      features:
+      - type: numeric-input
+        style: buttons
+      features_position: inline
+      grid_options:
+        columns: 12
+      visibility: *id010
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_probe_4_done_at
+      name: Done at
+      grid_options:
+        columns: 12
+      visibility:
+      - *id011
+      - *id012
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_4_done_at
+        state_not: unavailable
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_4_done_at
+        state_not: unknown
+    - type: tile
+      entity: binary_sensor.inkbird_isc_029bw_probe_4_in_charger
+      name: In charger
+      grid_options:
+        columns: 12
+      visibility:
+      - condition: state
+        entity: binary_sensor.inkbird_isc_029bw_probe_4_in_charger
+        state: 'on'
+  - type: grid
+    cards:
+    - type: heading
+      heading: Cook
+      icon: mdi:notebook-outline
+    - type: markdown
+      content: '{% set s = ''sensor.inkbird_isc_029bw_cook_log'' %}{% set c = state_attr(s, ''current'')
+        %}{% set l = state_attr(s, ''last'') %}
 
-      - type: grid
-        cards:
-          - type: heading
-            heading: Meat
-            icon: mdi:food-steak
-          - type: tile
-            entity: sensor.inkbird_isc_029bw_probe_1
-            name: Probe 1
-            grid_options: { columns: 6 }
-          - type: tile
-            entity: number.inkbird_isc_029bw_probe_1_target
-            name: Target 1
-            features: [{ type: numeric-input, style: buttons }]
-            grid_options: { columns: 6 }
-          - type: tile
-            entity: sensor.inkbird_isc_029bw_probe_2
-            name: Probe 2
-            grid_options: { columns: 6 }
-          - type: tile
-            entity: number.inkbird_isc_029bw_probe_2_target
-            name: Target 2
-            features: [{ type: numeric-input, style: buttons }]
-            grid_options: { columns: 6 }
-          - type: tile
-            entity: sensor.inkbird_isc_029bw_probe_3
-            name: Probe 3
-            grid_options: { columns: 6 }
-          - type: tile
-            entity: number.inkbird_isc_029bw_probe_3_target
-            name: Target 3
-            features: [{ type: numeric-input, style: buttons }]
-            grid_options: { columns: 6 }
-          - type: tile
-            entity: sensor.inkbird_isc_029bw_probe_4
-            name: Probe 4
-            grid_options: { columns: 6 }
-          - type: tile
-            entity: number.inkbird_isc_029bw_probe_4_target
-            name: Target 4
-            features: [{ type: numeric-input, style: buttons }]
-            grid_options: { columns: 6 }
-          - type: tile
-            entity: sensor.inkbird_isc_029bw_probe_3_battery
-            name: Probe 3 battery
-            grid_options: { columns: 6 }
-          - type: tile
-            entity: sensor.inkbird_isc_029bw_probe_4_battery
-            name: Probe 4 battery
-            grid_options: { columns: 6 }
-          - type: tile
-            entity: sensor.inkbird_isc_029bw_probe_1_done_at
-            name: Probe 1 done at
-            grid_options: { columns: 6 }
-          - type: tile
-            entity: binary_sensor.inkbird_isc_029bw_probe_1_stall
-            name: Probe 1 stall
-            grid_options: { columns: 6 }
-          - type: tile
-            entity: binary_sensor.inkbird_isc_029bw_lid_open
-            name: Lid open
-            grid_options: { columns: 6 }
-          - type: tile
-            entity: sensor.inkbird_isc_029bw_cook_log
-            name: Cook log
-            grid_options: { columns: 6 }
-          - type: tile
-            entity: button.inkbird_isc_029bw_stop_alarm
-            name: Stop alarm
-            icon_tap_action: { action: perform-action, perform_action: button.press, target: { entity_id: button.inkbird_isc_029bw_stop_alarm } }
-            grid_options: { columns: full }
-          - type: history-graph
-            title: Meat – last 12 hours
-            hours_to_show: 12
-            entities:
-              - sensor.inkbird_isc_029bw_probe_1
-              - sensor.inkbird_isc_029bw_probe_2
-              - sensor.inkbird_isc_029bw_probe_3
-              - sensor.inkbird_isc_029bw_probe_4
-            grid_options: { columns: full }
+        {% if c %}### 🔥 Cooking {{ c.duration_min // 60 }} h {{ ''%02d'' % (c.duration_min % 60) }} min
+
+        {% if c.preset %}{{ c.preset }} · {% endif %}{% if c.pit_avg %}pit avg {{ c.pit_avg }} °C{% endif
+        %}{% if c.lid_opened %} · lid opened {{ c.lid_opened }}×{% endif %}
+
+        {% elif l %}### 📒 Last cook
+
+        {{ as_timestamp(l.start) | timestamp_custom(''%d-%m %H:%M'') }} · {{ l.duration_min // 60 }} h
+        {{ ''%02d'' % (l.duration_min % 60) }} min{% if l.preset %} · {{ l.preset }}{% endif %}
+
+        {% for n, p in (l.probes or {}).items() %}
+
+        - Probe {{ n }}: max {{ p.max }} °C{% if p.stall_min %}, stall {{ p.stall_min }} min{% endif %}{%
+        endfor %}
+
+        {% else %}No cooks yet — plug in a probe to start.{% endif %}'
+      grid_options:
+        columns: 12
+    - type: tile
+      entity: button.inkbird_isc_029bw_stop_alarm
+      name: Stop alarm
+      icon: mdi:alarm-off
+      color: red
+      hide_state: true
+      grid_options:
+        columns: 12
+    - type: history-graph
+      title: Temperatures
+      hours_to_show: 8
+      grid_options:
+        columns: 12
+        rows: 5
+      entities:
+      - entity: sensor.inkbird_isc_029bw_pit
+        name: Pit
+      - entity: sensor.inkbird_isc_029bw_pit_target
+        name: Pit target
+      - entity: sensor.inkbird_isc_029bw_probe_1
+        name: Probe 1
+      - entity: sensor.inkbird_isc_029bw_probe_2
+        name: Probe 2
+      - entity: sensor.inkbird_isc_029bw_probe_3
+        name: Probe 3
+      - entity: sensor.inkbird_isc_029bw_probe_4
+        name: Probe 4

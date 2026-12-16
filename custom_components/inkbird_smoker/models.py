@@ -77,6 +77,7 @@ MODELS: dict[str, Model] = {
         meat_probes=3,
         device_alarms=True,
         anti_overshoot=True,
+        experimental=True,
         ble_names=("S27", "ISC-027"),
         tuya_names=("027",),
         note="Bluetooth (Wi-Fi not supported yet), pit probe + 3 meat probes. Protocol from 777Timo/inkbird-ble-ha.",

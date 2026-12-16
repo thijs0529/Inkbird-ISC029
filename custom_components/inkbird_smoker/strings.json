@@ -23,7 +23,7 @@
       },
       "manual": {
         "title": "Wi-Fi connection",
-        "description": "The controller was not found automatically on your network. Enter its IP address (see your router) and check the device ID and local key.",
+        "description": "The controller was not found automatically on your network. Enter its **IP address** (look in your router for the device with this device ID). If you logged in with the app, the device ID and local key are already filled in.",
         "data": {
           "host": "IP address",
           "device_id": "Device ID",
@@ -42,7 +42,7 @@
       },
       "user": {
         "title": "Inkbird smoker controller",
-        "description": "Choose your model. If the controller is in Bluetooth range, it is listed below and the model is already selected.",
+        "description": "Choose your model. When a controller is in Bluetooth range it is selected already.",
         "data": {
           "model": "Model",
           "ble_address": "Bluetooth device"
@@ -50,12 +50,12 @@
       },
       "connection": {
         "title": "Connection",
-        "description": "How should Home Assistant connect to the controller? Bluetooth is used automatically whenever it is in range; Wi-Fi keeps it reachable everywhere on your network.",
+        "description": "How should Home Assistant connect?\n\n**Bluetooth** is used automatically when the controller is in range. **Wi-Fi** keeps it reachable everywhere on your network and is needed once to change the pit target or regulation on the ISC-029BW / ISC-028BW.",
         "menu_options": {
-          "qr": "Wi-Fi, log in with the Smart Life app (QR code, recommended)",
-          "cloud": "Wi-Fi, Tuya IoT developer project (Access ID / Secret)",
-          "manual": "Wi-Fi, enter IP address, device ID and local key",
-          "bluetooth_only": "Bluetooth only (reading works; to change the pit target or regulation this model needs one Wi-Fi connection)"
+          "qr": "📱 Smart Life app login (QR code) — recommended",
+          "cloud": "🔑 Tuya IoT developer project",
+          "manual": "✍️ Manual: IP address, device ID, local key",
+          "bluetooth_only": "🔵 Bluetooth only"
         }
       },
       "alert_types": {
@@ -74,23 +74,23 @@
       },
       "qr_scan": {
         "title": "Scan the QR code",
-        "description": "In the **Smart Life** / **Tuya Smart** app tap the scan icon (top right on **Home** or **Me**), scan this code and confirm the login. Then press **Submit**. The login is only used to read the controller's device ID and local key; nothing is stored."
+        "description": "In the **Smart Life** / **Tuya Smart** app tap the scan icon (top right on **Home** or **Me**), scan this code and confirm the login. Then press **Submit**.\n\n📱 Using Home Assistant on the same phone? Open this step on a computer or tablet to scan it.\n\nThe login is only used to read the controller's device ID and local key; nothing is stored."
       },
       "reauth_confirm": {
         "title": "Log in again",
         "description": "The controller no longer accepts its local key, usually because it was re-paired in the app. Log in again to fetch the new key; all entities and settings are kept.",
         "menu_options": {
-          "qr": "Smart Life app login (QR code)",
-          "manual": "Enter the new local key"
+          "qr": "📱 Smart Life app login (QR code)",
+          "manual": "✍️ Enter the new local key"
         }
       },
       "reconfigure": {
         "title": "Reconfigure",
         "description": "New controller, new IP address or new local key? All entities, history and settings are kept.",
         "menu_options": {
-          "qr": "Smart Life app login (QR code)",
-          "cloud": "Tuya IoT developer project",
-          "manual": "Enter IP address, device ID and local key"
+          "qr": "📱 Smart Life app login (QR code)",
+          "cloud": "🔑 Tuya IoT developer project",
+          "manual": "✍️ Manual: IP address, device ID, local key"
         }
       }
     },

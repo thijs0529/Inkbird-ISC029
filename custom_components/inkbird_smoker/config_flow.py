@@ -83,7 +83,7 @@ from .const import (
     PROTOCOL_VERSIONS,
     TUYA_REGIONS,
 )
-from .messages import text
+from .messages import model_label, text
 from .migrations import CONFIG_MINOR_VERSION, CONFIG_VERSION
 from .models import (
     DEFAULT_MODEL,
@@ -99,6 +99,7 @@ from .tuya import (
     CloudDevice,
     cloud_find_devices,
     lan_find_device,
+    lan_scan_subnets,
     qr_finish,
     qr_start,
     test_connection,
@@ -113,35 +114,52 @@ _NO_LIVE = "none"
 # ---------------------------------------------------------------------------
 # helpers
 # ---------------------------------------------------------------------------
+def _mobile_app_names(hass: HomeAssistant) -> dict[str, str]:
+    """notify.mobile_app_<slug> service -> phone name ("iPhone van Thijs")."""
+    names: dict[str, str] = {}
+    ent_reg = er.async_get(hass)
+    for state in hass.states.async_all("notify"):
+        entry = ent_reg.async_get(state.entity_id)
+        if entry is not None and entry.platform == "mobile_app":
+            names[state.entity_id.split(".", 1)[1]] = state.name
+    return names
+
+
+def _phone_label(service: str, names: dict[str, str]) -> str:
+    slug = service.removeprefix("mobile_app_")
+    return names.get(slug) or slug.replace("_", " ")
+
+
 def _notify_choices(hass: HomeAssistant) -> list[SelectOptionDict]:
     """Every place Home Assistant can send a notification to."""
-    choices: list[SelectOptionDict] = []
+    names = _mobile_app_names(hass)
+    phones: list[SelectOptionDict] = []
+    others: list[SelectOptionDict] = []
     for service in sorted(hass.services.async_services_for_domain("notify")):
         if service in _SKIP_NOTIFY:
             continue
-        label = (
-            f"Mobile app: {service.removeprefix('mobile_app_').replace('_', ' ')}"
-            if service.startswith("mobile_app_")
-            else f"Notify service: {service}"
-        )
-        choices.append(SelectOptionDict(value=f"notify.{service}", label=label))
+        if service.startswith("mobile_app_"):
+            label = f"📱 {_phone_label(service, names)}"
+            phones.append(SelectOptionDict(value=f"notify.{service}", label=label))
+        else:
+            others.append(SelectOptionDict(value=f"notify.{service}", label=f"🔔 {service}"))
     ent_reg = er.async_get(hass)
     for state in sorted(hass.states.async_all("notify"), key=lambda s: s.name):
         entry = ent_reg.async_get(state.entity_id)
         if entry is not None and entry.platform == "mobile_app":
-            continue  # already listed as mobile app service (supports critical alerts)
-        choices.append(SelectOptionDict(value=state.entity_id, label=f"{state.name} (entity)"))
-    return choices
+            continue  # already listed as a phone (supports critical alerts)
+        others.append(SelectOptionDict(value=state.entity_id, label=f"🔔 {state.name}"))
+    return phones + others
 
 
 def _live_choices(hass: HomeAssistant) -> list[SelectOptionDict]:
-    choices = [SelectOptionDict(value=_NO_LIVE, label="Off")]
+    names = _mobile_app_names(hass)
+    choices = [SelectOptionDict(value=_NO_LIVE, label="—")]
     for service in sorted(hass.services.async_services_for_domain("notify")):
         if service.startswith("mobile_app_"):
             choices.append(
                 SelectOptionDict(
-                    value=f"notify.{service}",
-                    label=service.removeprefix("mobile_app_").replace("_", " "),
+                    value=f"notify.{service}", label=f"📱 {_phone_label(service, names)}"
                 )
             )
     return choices
@@ -234,7 +252,10 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is None:
             return self.async_show_form(
                 step_id="bluetooth_confirm",
-                description_placeholders={"model": model.name, "note": model.note},
+                description_placeholders={
+                    "model": model.name,
+                    "note": model_label(self.hass.config.language, model),
+                },
             )
         return await self.async_step_connection()
 
@@ -250,35 +271,24 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._data[CONF_BLE_ADDRESS] = address
             return await self.async_step_connection()
         default_model = next(iter(seen.values()))[1] if seen else DEFAULT_MODEL
+        lang = self.hass.config.language
         models = [
-            SelectOptionDict(
-                value=m.key,
-                label=f"{m.name}{' (experimental)' if m.experimental else ''} – {m.note}",
+            SelectOptionDict(value=m.key, label=model_label(lang, m)) for m in MODELS.values()
+        ]
+        schema: dict[Any, Any] = {
+            vol.Required(CONF_MODEL, default=default_model): SelectSelector(
+                SelectSelectorConfig(options=models, mode=SelectSelectorMode.LIST)
             )
-            for m in MODELS.values()
-        ]
-        devices = [
-            SelectOptionDict(value="auto", label=text(self.hass.config.language, "ble_auto"))
-        ] + [
-            SelectOptionDict(value=addr, label=f"{name} ({addr})")
-            for addr, (name, _key) in seen.items()
-        ]
-        return self.async_show_form(
-            step_id="user",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_MODEL, default=default_model): SelectSelector(
-                        SelectSelectorConfig(options=models, mode=SelectSelectorMode.LIST)
-                    ),
-                    vol.Optional(
-                        CONF_BLE_ADDRESS,
-                        default=devices[1]["value"] if len(devices) > 1 else "auto",
-                    ): SelectSelector(
-                        SelectSelectorConfig(options=devices, mode=SelectSelectorMode.DROPDOWN)
-                    ),
-                }
-            ),
-        )
+        }
+        if seen:  # only when a controller is actually in Bluetooth range
+            devices = [
+                SelectOptionDict(value=addr, label=f"{name} ({addr})")
+                for addr, (name, _key) in seen.items()
+            ] + [SelectOptionDict(value="auto", label=text(lang, "ble_auto"))]
+            schema[vol.Optional(CONF_BLE_ADDRESS, default=devices[0]["value"])] = SelectSelector(
+                SelectSelectorConfig(options=devices, mode=SelectSelectorMode.DROPDOWN)
+            )
+        return self.async_show_form(step_id="user", data_schema=vol.Schema(schema))
 
     def _seen_controllers(self) -> dict[str, tuple[str, str]]:
         """Inkbird controllers currently seen over Bluetooth: address -> (name, model key)."""
@@ -455,10 +465,17 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
         )
         if CONF_MODEL not in self._data and model:
             self._data[CONF_MODEL] = model.key
-        self._title = dev.name
+        self._title = f"Inkbird {get_model(self._data.get(CONF_MODEL)).name}"
         found = await self.hass.async_add_executor_job(lan_find_device, dev.device_id)
         if found is None:
-            # Not seen on the LAN (different subnet / VLAN / container): ask for the IP
+            # No broadcast seen (common while the app is connected): try every address
+            # on Home Assistant's own network that has the Tuya port open.
+            subnets = await self._local_subnets()
+            found = await self.hass.async_add_executor_job(
+                lan_scan_subnets, dev.device_id, dev.local_key, subnets
+            )
+        if found is None:
+            # Not found (different subnet / VLAN): ask for the IP address
             return await self.async_step_manual()
         host, version = found
         status = await self.hass.async_add_executor_job(
@@ -469,6 +486,23 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
         self._data[CONF_HOST] = host
         self._data[CONF_PROTOCOL_VERSION] = version
         return await self._finish_device()
+
+    async def _local_subnets(self) -> list[str]:
+        """IPv4 networks of Home Assistant's own adapters (max /24 each)."""
+        from homeassistant.components import network
+
+        nets: list[str] = []
+        try:
+            adapters = await network.async_get_adapters(self.hass)
+        except Exception:
+            return nets
+        for adapter in adapters:
+            if not adapter.get("enabled"):
+                continue
+            for ip in adapter.get("ipv4", []):
+                prefix = max(int(ip.get("network_prefix", 24)), 24)
+                nets.append(f"{ip['address']}/{prefix}")
+        return nets
 
     # --- manual -------------------------------------------------------------
     async def async_step_manual(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:

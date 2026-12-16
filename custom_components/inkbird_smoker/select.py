@@ -26,7 +26,6 @@ async def async_setup_entry(
 
 class PresetSelect(InkbirdEntity, SelectEntity, RestoreEntity):
     _attr_translation_key = "preset"
-    _attr_icon = "mdi:chef-hat"
 
     def __init__(self, rt: InkbirdRuntime) -> None:
         super().__init__(rt, "preset")
@@ -81,7 +80,6 @@ class FanModeSelect(InkbirdEntity, SelectEntity):
     """
 
     _attr_translation_key = "fan_mode"
-    _attr_icon = "mdi:fan"
     _attr_options = FAN_MODES
 
     def __init__(self, rt: InkbirdRuntime) -> None:

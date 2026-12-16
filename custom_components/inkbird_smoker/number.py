@@ -44,7 +44,6 @@ class PitTargetNumber(InkbirdEntity, NumberEntity):
     _attr_native_max_value = 300
     _attr_native_step = 1
     _attr_mode = NumberMode.BOX
-    _attr_icon = "mdi:target"
 
     def __init__(self, rt: InkbirdRuntime) -> None:
         super().__init__(rt, "pit_target_set")
@@ -72,7 +71,6 @@ class ProbeTargetNumber(InkbirdEntity, RestoreNumber):
     _attr_native_max_value = 100
     _attr_native_step = 1
     _attr_mode = NumberMode.BOX
-    _attr_icon = "mdi:target"
 
     def __init__(self, rt: InkbirdRuntime, index: int) -> None:
         super().__init__(rt, f"probe_{index + 1}_target")
@@ -113,7 +111,6 @@ class DeviceAlarmNumber(InkbirdEntity, NumberEntity):
     _attr_native_max_value = 300
     _attr_native_step = 1
     _attr_mode = NumberMode.BOX
-    _attr_icon = "mdi:bell-ring-outline"
 
     def __init__(self, rt: InkbirdRuntime, index: int) -> None:
         super().__init__(rt, f"probe_{index + 1}_device_alarm")
@@ -142,7 +139,6 @@ class FixedFanSpeedNumber(InkbirdEntity, NumberEntity):
     _attr_native_max_value = 100
     _attr_native_step = 1
     _attr_mode = NumberMode.SLIDER
-    _attr_icon = "mdi:fan"
 
     def __init__(self, rt: InkbirdRuntime) -> None:
         super().__init__(rt, "fixed_fan_speed")

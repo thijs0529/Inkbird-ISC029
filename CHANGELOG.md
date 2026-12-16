@@ -3,6 +3,17 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.9.0
+- 🧭 **Clearer setup**: short model labels (connection · probes · tested/experimental),
+  connection choices with icons, Bluetooth field only when a controller is in range
+- 📱 Tip for scanning the QR code when you set up on the same phone
+- 🔎 **Finds the controller on your network by itself** when Tuya's LAN broadcast fails
+  (scans Home Assistant's own network for the controller)
+- 🔔 Alert targets with readable names: 📱 phones by name, 🔔 other notify entities
+- 🎨 Icons for every entity, changing with the state (fan off, regulation off, alerts off…)
+- 📊 **New example dashboard**: standard cards only, unplugged probes hidden automatically
+- 🧪 ISC-027BW marked experimental in the setup
+
 ## 3.8.1
 - ✏️ Model names written the same everywhere: ISC-029BW · ISC-028BW · ISC-027BW · ISC-007BW
 - 🇳🇱 "Find it by its Bluetooth name" is translated too

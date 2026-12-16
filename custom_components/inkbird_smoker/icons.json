@@ -1,0 +1,113 @@
+{
+  "entity": {
+    "sensor": {
+      "pit": {
+        "default": "mdi:grill"
+      },
+      "probe": {
+        "default": "mdi:thermometer-probe"
+      },
+      "pit_target": {
+        "default": "mdi:target"
+      },
+      "fan_speed": {
+        "default": "mdi:fan",
+        "state": {
+          "0": "mdi:fan-off"
+        }
+      },
+      "source": {
+        "default": "mdi:connection",
+        "state": {
+          "bluetooth": "mdi:bluetooth-connect",
+          "wifi": "mdi:wifi",
+          "offline": "mdi:lan-disconnect"
+        }
+      },
+      "raw": {
+        "default": "mdi:code-braces"
+      },
+      "probe_eta": {
+        "default": "mdi:timer-sand"
+      },
+      "cook_log": {
+        "default": "mdi:notebook-outline"
+      },
+      "anti_overshoot": {
+        "default": "mdi:chart-bell-curve-cumulative"
+      }
+    },
+    "binary_sensor": {
+      "online": {
+        "default": "mdi:cloud-check",
+        "state": {
+          "off": "mdi:cloud-off-outline"
+        }
+      },
+      "probe_stall": {
+        "default": "mdi:turtle"
+      },
+      "lid_open": {
+        "default": "mdi:grill",
+        "state": {
+          "on": "mdi:grill-outline"
+        }
+      },
+      "probe_docked": {
+        "default": "mdi:battery-charging-wireless-outline",
+        "state": {
+          "off": "mdi:access-point"
+        }
+      }
+    },
+    "number": {
+      "pit_target_set": {
+        "default": "mdi:target"
+      },
+      "probe_target": {
+        "default": "mdi:bullseye-arrow"
+      },
+      "device_alarm": {
+        "default": "mdi:bell-ring-outline"
+      },
+      "fixed_fan_speed": {
+        "default": "mdi:fan-chevron-up"
+      }
+    },
+    "switch": {
+      "regulation": {
+        "default": "mdi:fan-auto",
+        "state": {
+          "off": "mdi:fan-off"
+        }
+      },
+      "alerts": {
+        "default": "mdi:bell-ring",
+        "state": {
+          "off": "mdi:bell-off"
+        }
+      },
+      "anti_overshoot": {
+        "default": "mdi:chart-bell-curve-cumulative"
+      }
+    },
+    "select": {
+      "preset": {
+        "default": "mdi:chef-hat"
+      },
+      "fan_mode": {
+        "default": "mdi:fan",
+        "state": {
+          "automatic": "mdi:fan-auto",
+          "fixed": "mdi:fan-chevron-up",
+          "off": "mdi:fan-off"
+        }
+      }
+    },
+    "button": {
+      "stop_alarm": {
+        "default": "mdi:alarm-off"
+      }
+    }
+  }
+}

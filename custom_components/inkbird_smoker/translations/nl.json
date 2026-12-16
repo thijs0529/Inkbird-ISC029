@@ -23,7 +23,7 @@
       },
       "manual": {
         "title": "Wifi-verbinding",
-        "description": "De controller is niet automatisch gevonden op je netwerk. Vul het IP-adres in (zie je router) en controleer device-ID en local key.",
+        "description": "De controller is niet automatisch gevonden op je netwerk. Vul het **IP-adres** in (zoek in je router naar het apparaat met dit device-ID). Heb je met de app ingelogd, dan zijn device-ID en local key al ingevuld.",
         "data": {
           "host": "IP-adres",
           "device_id": "Device-ID",
@@ -42,7 +42,7 @@
       },
       "user": {
         "title": "Inkbird smoker-controller",
-        "description": "Kies je model. Als de controller binnen Bluetooth-bereik is, staat hij hieronder en is het model al gekozen.",
+        "description": "Kies je model. Is er een controller binnen Bluetooth-bereik, dan staat die al geselecteerd.",
         "data": {
           "model": "Model",
           "ble_address": "Bluetooth-apparaat"
@@ -50,12 +50,12 @@
       },
       "connection": {
         "title": "Verbinding",
-        "description": "Hoe moet Home Assistant met de controller verbinden? Bluetooth wordt automatisch gebruikt als hij in bereik is; via wifi blijft hij overal op je netwerk bereikbaar.",
+        "description": "Hoe moet Home Assistant verbinden?\n\n**Bluetooth** wordt automatisch gebruikt als de controller in bereik is. Via **wifi** blijft hij overal op je netwerk bereikbaar; bij de ISC-029BW / ISC-028BW is wifi één keer nodig om het grilldoel of bijregelen te wijzigen.",
         "menu_options": {
-          "qr": "Wifi, inloggen met de Smart Life-app (QR-code, aanbevolen)",
-          "cloud": "Wifi, Tuya IoT-ontwikkelaarsproject (Access ID / Secret)",
-          "manual": "Wifi, IP-adres, device-ID en local key invullen",
-          "bluetooth_only": "Alleen Bluetooth (uitlezen werkt; voor grilldoel en bijregelen heeft dit model eenmalig wifi nodig)"
+          "qr": "📱 Inloggen met de Smart Life-app (QR-code) — aanbevolen",
+          "cloud": "🔑 Tuya IoT-ontwikkelaarsproject",
+          "manual": "✍️ Handmatig: IP-adres, device-ID, local key",
+          "bluetooth_only": "🔵 Alleen Bluetooth"
         }
       },
       "alert_types": {
@@ -74,23 +74,23 @@
       },
       "qr_scan": {
         "title": "Scan de QR-code",
-        "description": "Tik in de **Smart Life**- / **Tuya Smart**-app op het scan-icoon (rechtsboven op **Thuis** of **Ik**), scan deze code en bevestig het inloggen. Druk daarna op **Verzenden**. Het inloggen wordt alleen gebruikt om device-ID en local key van de controller op te halen; er wordt niets bewaard."
+        "description": "Tik in de **Smart Life**- / **Tuya Smart**-app op het scan-icoon (rechtsboven op **Thuis** of **Ik**), scan deze code en bevestig het inloggen. Druk daarna op **Verzenden**.\n\n📱 Gebruik je Home Assistant op dezelfde telefoon? Open deze stap dan op een computer of tablet om te scannen.\n\nHet inloggen wordt alleen gebruikt om device-ID en local key op te halen; er wordt niets bewaard."
       },
       "reauth_confirm": {
         "title": "Opnieuw inloggen",
         "description": "De controller accepteert zijn local key niet meer, meestal omdat hij opnieuw in de app is gekoppeld. Log opnieuw in om de nieuwe sleutel op te halen; alle entiteiten en instellingen blijven behouden.",
         "menu_options": {
-          "qr": "Inloggen met de Smart Life-app (QR-code)",
-          "manual": "Nieuwe local key invullen"
+          "qr": "📱 Inloggen met de Smart Life-app (QR-code)",
+          "manual": "✍️ Nieuwe local key invullen"
         }
       },
       "reconfigure": {
         "title": "Opnieuw configureren",
         "description": "Nieuwe controller, nieuw IP-adres of nieuwe local key? Alle entiteiten, geschiedenis en instellingen blijven behouden.",
         "menu_options": {
-          "qr": "Inloggen met de Smart Life-app (QR-code)",
-          "cloud": "Tuya IoT-ontwikkelaarsproject",
-          "manual": "IP-adres, device-ID en local key invullen"
+          "qr": "📱 Inloggen met de Smart Life-app (QR-code)",
+          "cloud": "🔑 Tuya IoT-ontwikkelaarsproject",
+          "manual": "✍️ Handmatig: IP-adres, device-ID, local key"
         }
       }
     },

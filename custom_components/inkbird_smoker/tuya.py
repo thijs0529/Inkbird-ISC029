@@ -130,6 +130,39 @@ def qr_finish(token: str, user_code: str) -> list[CloudDevice] | None:
     return inkbirds or devices
 
 
+def lan_scan_subnets(device_id: str, local_key: str, subnets: list[str]) -> tuple[str, str] | None:
+    """Find the controller by trying the Tuya port (6668) on every address of the subnets.
+
+    Used when no UDP broadcast was seen. Returns (ip, version) of the address that
+    answers with this device ID and local key.
+    """
+    import ipaddress
+    import socket
+    from concurrent.futures import ThreadPoolExecutor
+
+    hosts: list[str] = []
+    for net in subnets:
+        try:
+            hosts += [str(h) for h in ipaddress.ip_network(net, strict=False).hosts()]
+        except ValueError:
+            continue
+
+    def port_open(host: str) -> str | None:
+        try:
+            with socket.create_connection((host, 6668), timeout=0.5):
+                return host
+        except OSError:
+            return None
+
+    with ThreadPoolExecutor(max_workers=64) as pool:
+        candidates = [h for h in pool.map(port_open, dict.fromkeys(hosts)) if h]
+    for host in candidates[:20]:
+        for version in ("3.5", "3.4", "3.3"):
+            if "dps" in test_connection(device_id, host, local_key, version):
+                return host, version
+    return None
+
+
 def lan_find_device(device_id: str) -> tuple[str, str] | None:
     """Listen for Tuya UDP broadcasts (~20 s) and return (ip, version) for the device."""
     try:
