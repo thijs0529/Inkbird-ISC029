@@ -48,7 +48,7 @@ Primo, Vision Grill, Weber and other kamado and charcoal grills.</sub>
 - 🚪 **Lid open detection** — no false "pit off target" alerts
 - 📒 **Cook log** — last 20 cooks + summary notification
 - 🍖 **Presets** — pit + core target in one tap
-- 📱 **Live Activity** (iOS) / **Live Update** (Android) on the lock screen
+- 📱 **Live Activity** (iOS) / **Live Update** (Android) on the lock screen — quiet updates, preset name as title, ends by itself when the cook is done
 - 🔋 **Wireless probes** — battery and *in charger* (ISC-029BW)
 - 📟 **Alarm in the controller** — beeps without Home Assistant (ISC-027BW, ISC-007BW)
 - 📉 **Anti-overshoot** 🧪 — HA steers the pit target and learns per cook (ISC-027BW)

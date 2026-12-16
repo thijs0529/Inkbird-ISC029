@@ -3,6 +3,13 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.12.0
+- 🏁 **Live Activity ends when the cook is done** (every probe reached its target) and when you tap
+  the "probe is done" alert / open the app. It stays off until you set up a new cook: regulation
+  on, another preset, or a new probe or pit target.
+- 🔕 Opening the Home Assistant app (e.g. by tapping the alert) still stops the repeating
+  critical "done" alerts
+
 ## 3.11.0
 - 🏷️ **Live Activity shows the preset** as its title (e.g. *Brisket*) instead of *BBQ* when one is
   chosen. iOS can't rename a running activity, so choosing a preset starts a fresh one.

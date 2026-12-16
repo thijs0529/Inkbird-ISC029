@@ -425,35 +425,74 @@ def test_029_without_settings_explains_and_greys_out():
     assert make("isc027bw").can_write_settings is True
 
 
-def test_live_activity_updates_are_silent():
+def _live_manager():
     _alerts, m, _events, calls = _manager(
         options={"live_activity_target": "notify.mobile_app_iphone"}
     )
     temps = {1: 60.0}
-    data = types.SimpleNamespace(probe_c=lambda i: temps.get(i, 110.0 if i == 0 else None))
+    data = types.SimpleNamespace(
+        probe_c=lambda i: temps.get(i, 110.0 if i == 0 else None), fan_on=True
+    )
     m.runtime = types.SimpleNamespace(
         alerts_enabled=True,
         preset=None,
         probe_targets=[90.0, None, None, None],
-        coordinator=types.SimpleNamespace(data=data),
+        coordinator=types.SimpleNamespace(data=data, pit_target_c=110.0),
     )
-    m._live_text, m._live_sent_at, m._live_active = None, -1e9, False
+    m._live_text, m._live_sent_at, m._live_active, m._live_title = None, -1e9, False, None
+    m._live_done, m._live_fp, m._live_fan_on, m._seen = False, None, None, {}
     tasks = []
     m.hass.async_create_task = lambda coro: tasks.append(coro)
-    m._live_update()  # start: may alert
+
+    def update():
+        m._live_sent_at = -1e9
+        m._live_update()
+        while tasks:
+            asyncio.run(tasks.pop(0))
+
+    return m, temps, data, calls, update
+
+
+def test_live_activity_updates_are_silent():
+    m, temps, _data, calls, update = _live_manager()
+    update()  # start: may alert
     temps[1] = 65.0
-    m._live_sent_at = -1e9
-    m._live_update()  # update: silent
-    for t in tasks:
-        asyncio.run(t)
+    update()  # update: silent
     first, second = calls[0][2]["data"], calls[1][2]["data"]
     assert "silent" not in first and second["silent"] is True and second["alert_once"]
     assert calls[0][2]["title"] == "BBQ"
     # choosing a preset: the title can't change on iOS, so end + start a new activity
     m.runtime.preset = "Brisket"
-    tasks.clear()
-    m._live_update()
-    for t in tasks:
-        asyncio.run(t)
+    update()
     assert calls[2][2]["message"] == "clear_notification"
     assert calls[3][2]["title"] == "Brisket" and "silent" not in calls[3][2]["data"]
+
+
+def test_live_activity_ends_when_done_until_set_up_again():
+    m, temps, data, calls, update = _live_manager()
+    update()
+    temps[1] = 91.0  # target reached: cook done
+    update()
+    assert calls[-1][2]["message"] == "clear_notification" and m._live_done
+    n = len(calls)
+    temps[1] = 92.0
+    update()
+    assert len(calls) == n  # stays off
+    data.fan_on = False
+    update()
+    data.fan_on = True  # regulation switched on again: new cook
+    temps[1] = 20.0
+    update()
+    assert not m._live_done and calls[-1][2]["data"]["live_update"]
+    # tapping the done alert (opening the app) also ends it
+    m._seen = {"x": asyncio.Event()}
+    m._on_app_open(None)
+    assert m._live_done
+    update()  # sends the clear; nothing new after that
+    assert calls[-1][2]["message"] == "clear_notification"
+    n = len(calls)
+    update()
+    assert len(calls) == n
+    m.runtime.probe_targets[0] = 70.0  # new probe target re-arms
+    update()
+    assert not m._live_done

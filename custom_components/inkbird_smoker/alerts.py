@@ -94,6 +94,11 @@ class AlertManager:
         self._offline_alerted = False
         self._live_text: str | None = None
         self._live_title: str | None = None
+        # After a finished cook (or a tapped "done" alert) the Live Activity stays off until
+        # something is set up again: regulation on, another preset, a new probe or pit target.
+        self._live_done = False
+        self._live_fp: tuple | None = None
+        self._live_fan_on: bool | None = None
         self._live_sent_at = 0.0
         self._live_active = False
 
@@ -155,10 +160,20 @@ class AlertManager:
     def _on_action(self, event: Event) -> None:
         if (ev := self._seen.get(str(event.data.get("action")))) is not None:
             ev.set()
+            self._end_live_cook()
 
     @callback
     def _on_app_open(self, event: Event) -> None:
+        # opening the app (e.g. tapping the notification) = seen; ends the Live Activity too
+        if self._seen:
+            self._end_live_cook()
         self.stop_alarms()
+
+    @callback
+    def _end_live_cook(self) -> None:
+        self._live_done = True
+        if self._live_active:
+            self.hass.async_create_task(self._live_clear())
 
     @callback
     def _on_cook_finished(self, event: Event) -> None:
@@ -428,9 +443,30 @@ class AlertManager:
         return self._opts.get(OPT_LIVE_ACTIVITY_TARGET) or None
 
     @callback
+    def _live_rearm(self) -> None:
+        """Lift the 'cook finished' pause once something is set up again."""
+        rt = self.runtime
+        pit_target = rt.coordinator.pit_target_c
+        fp = (
+            tuple(rt.probe_targets),
+            rt.preset,
+            None if pit_target is None else round(pit_target),
+        )
+        fan_on = rt.coordinator.data.fan_on
+        if self._live_done and (
+            (self._live_fp is not None and fp != self._live_fp)
+            or (fan_on and self._live_fan_on is False)
+        ):
+            self._live_done = False
+        self._live_fp, self._live_fan_on = fp, fan_on
+
+    @callback
     def _live_update(self) -> None:
         target = self._live_target()
         if not target or not self.runtime.alerts_enabled:
+            return
+        self._live_rearm()
+        if self._live_done:
             return
         data = self.runtime.coordinator.data
         rows = []
@@ -441,6 +477,10 @@ class AlertManager:
         if not rows:
             if self._live_active:
                 self.hass.async_create_task(self._live_clear())
+            return
+        if all(temp >= goal for _, temp, goal in rows):
+            # every probe reached its target: the cook is done, end the Live Activity
+            self._end_live_cook()
             return
         pit = data.probe_c(0)
         lines = []
