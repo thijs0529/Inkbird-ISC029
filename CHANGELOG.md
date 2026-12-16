@@ -3,6 +3,10 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.12.1
+- 🎯 Pit target no longer shows *unknown* when a live frame carries no target: the last known
+  target (e.g. from the saved settings) is kept
+
 ## 3.12.0
 - 🏁 **Live Activity ends when the cook is done** (every probe reached its target) and when you tap
   the "probe is done" alert / open the app. It stays off until you set up a new cook: regulation

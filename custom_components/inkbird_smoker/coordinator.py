@@ -187,7 +187,8 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
         if live is None:
             return
         self.data.probes_f = live.probes_f
-        self.data.grill_target_f = live.grill_target_f
+        if live.grill_target_f is not None:  # keep the last known target (e.g. from settings)
+            self.data.grill_target_f = live.grill_target_f
         self.data.fan_on = live.fan_on
         self.data.fan_pct = live.fan_pct
         self.data.probe_battery = live.probe_battery
