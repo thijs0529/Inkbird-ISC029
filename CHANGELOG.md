@@ -3,6 +3,11 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.14.0
+- 📍 **Area during setup**: pick where the controller is (e.g. Garden). The device is placed there
+  before its entities exist, so the entity IDs get the area right away
+  (`sensor.garden_inkbird_isc_029bw_pit`) and don't change when you assign the area afterwards.
+
 ## 3.13.1
 - ↩️ Pit target shows *unknown* again when the controller reports none (undoes 3.12.1): the
   dashboard shows what the controller says, not an old value

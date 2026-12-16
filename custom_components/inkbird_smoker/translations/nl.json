@@ -92,6 +92,13 @@
           "cloud": "🔑 Tuya IoT-ontwikkelaarsproject",
           "manual": "✍️ Handmatig: IP-adres, device-ID, local key"
         }
+      },
+      "area": {
+        "title": "Waar staat de controller?",
+        "description": "Kies de ruimte (bijv. Tuin). Home Assistant zet die voor de entity-ID's, bijv. `sensor.tuin_inkbird_isc_029bw_pit` — kies hem nu, dan veranderen de ID's later niet meer. Optioneel.",
+        "data": {
+          "area_id": "Ruimte"
+        }
       }
     },
     "error": {

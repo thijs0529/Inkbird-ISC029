@@ -9,6 +9,7 @@ MANUFACTURER = "Inkbird"
 CONF_DEVICE_ID = "device_id"
 CONF_LOCAL_KEY = "local_key"
 CONF_PROTOCOL_VERSION = "protocol_version"
+CONF_AREA_ID = "area_id"  # chosen during setup; the device starts in this area
 CONF_BLE_ADDRESS = "ble_address"
 CONF_MODEL = "model"
 CONF_TUYA_REGION = "tuya_region"

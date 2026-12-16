@@ -37,6 +37,7 @@ from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.selector import (
+    AreaSelector,
     BooleanSelector,
     NumberSelector,
     NumberSelectorConfig,
@@ -55,6 +56,7 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     ALERT_KINDS,
+    CONF_AREA_ID,
     CONF_BLE_ADDRESS,
     CONF_DEVICE_ID,
     CONF_LOCAL_KEY,
@@ -224,6 +226,7 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
         self._cloud_devices: list[CloudDevice] = []
         self._title = "Inkbird"
         self._options: dict[str, Any] = {}
+        self._area_asked = False
 
     @staticmethod
     @callback
@@ -573,7 +576,21 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
         return await self.async_step_alerts()
 
     # --- where do alerts go -------------------------------------------------
+    async def async_step_area(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Where the controller is. Set before the entities exist, so their IDs get the area."""
+        if user_input is not None:
+            self._area_asked = True
+            if area := user_input.get(CONF_AREA_ID):
+                self._data[CONF_AREA_ID] = area
+            return await self.async_step_alerts()
+        return self.async_show_form(
+            step_id="area",
+            data_schema=vol.Schema({vol.Optional(CONF_AREA_ID): AreaSelector()}),
+        )
+
     async def async_step_alerts(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is None and not self._area_asked:
+            return await self.async_step_area()
         if user_input is not None:
             options = {
                 **_clean_alert_input(user_input),

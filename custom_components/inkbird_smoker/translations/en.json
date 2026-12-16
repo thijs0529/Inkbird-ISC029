@@ -92,6 +92,13 @@
           "cloud": "🔑 Tuya IoT developer project",
           "manual": "✍️ Manual: IP address, device ID, local key"
         }
+      },
+      "area": {
+        "title": "Where is the controller?",
+        "description": "Pick the area (e.g. Garden). Home Assistant puts it in front of the entity IDs, e.g. `sensor.garden_inkbird_isc_029bw_pit` — set it now so the IDs don't change later. Optional.",
+        "data": {
+          "area_id": "Area"
+        }
       }
     },
     "error": {
