@@ -151,7 +151,7 @@
         "name": "Pit target"
       },
       "fan_speed": {
-        "name": "Fan speed"
+        "name": "Fan output"
       },
       "source": {
         "name": "Connection",
@@ -205,7 +205,7 @@
     },
     "switch": {
       "regulation": {
-        "name": "Regulation"
+        "name": "Automatic regulation"
       },
       "alerts": {
         "name": "Alerts"
@@ -225,12 +225,20 @@
         "name": "Probe {number} alarm on controller"
       },
       "fixed_fan_speed": {
-        "name": "Fixed fan speed (experimental)"
+        "name": "Fixed fan speed (no regulation)"
       }
     },
     "select": {
       "preset": {
         "name": "Preset"
+      },
+      "fan_mode": {
+        "name": "Fan mode",
+        "state": {
+          "automatic": "Automatic (regulation)",
+          "fixed": "Fixed speed (no regulation)",
+          "off": "Off"
+        }
       }
     },
     "button": {

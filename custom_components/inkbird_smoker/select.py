@@ -8,7 +8,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import InkbirdConfigEntry, InkbirdRuntime
-from .const import MEAT_PROBES, PRESET_NONE
+from .const import FAN_MODES, MEAT_PROBES, PRESET_NONE
 from .entity import InkbirdEntity
 
 
@@ -17,7 +17,11 @@ async def async_setup_entry(
     entry: InkbirdConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    async_add_entities([PresetSelect(entry.runtime_data)])
+    rt = entry.runtime_data
+    entities: list[SelectEntity] = [PresetSelect(rt)]
+    if rt.coordinator.has_fan_mode:
+        entities.append(FanModeSelect(rt))
+    async_add_entities(entities)
 
 
 class PresetSelect(InkbirdEntity, SelectEntity, RestoreEntity):
@@ -66,3 +70,24 @@ class PresetSelect(InkbirdEntity, SelectEntity, RestoreEntity):
         if self.coordinator.model.device_alarms:
             for i in range(meat):
                 await self.coordinator.async_write_device_alarm(i, preset.core)
+
+
+class FanModeSelect(InkbirdEntity, SelectEntity):
+    """Automatic regulation, a fixed fan speed (no regulation) or off.
+
+    Only on models with a fixed fan speed setting (ISC-007BW over Wi-Fi, untested).
+    """
+
+    _attr_translation_key = "fan_mode"
+    _attr_icon = "mdi:fan"
+    _attr_options = FAN_MODES
+
+    def __init__(self, rt: InkbirdRuntime) -> None:
+        super().__init__(rt, "fan_mode")
+
+    @property
+    def current_option(self) -> str | None:
+        return self.coordinator.fan_mode
+
+    async def async_select_option(self, option: str) -> None:
+        await self.coordinator.async_set_fan_mode(option)

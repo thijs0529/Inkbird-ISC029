@@ -305,8 +305,9 @@ def test_007_over_wifi_reads_and_writes():
     asyncio.run(c.async_set_pit_target(121))
     asyncio.run(c.async_write_device_alarm(1, 95))
     asyncio.run(c.async_write_fan_speed(60))
-    assert c._wifi.sent == [{"106": 0}, {"112": 121}, {"115": 95}, {"111": 60}]
+    assert c._wifi.sent == [{"106": 0}, {"112": 121}, {"115": 95}, {"106": 0, "111": 60}]
     assert d.fan_on is False and round(d.grill_target_c) == 121 and d.fan_speed_setting == 60
+    assert c.fan_mode == "fixed"
     assert c._ble.writes == []  # Wi-Fi preferred, no Bluetooth writes
 
 
@@ -322,3 +323,20 @@ def test_007_falls_back_to_bluetooth_without_wifi():
         assert "Wi-Fi" in str(err)
     else:
         raise AssertionError("fixed fan speed needs Wi-Fi")
+
+
+
+def test_007_fan_mode_is_clear():
+    c = make("isc007bw")
+    c._wifi = FakeWifi()
+    assert c.has_fan_mode
+    c._apply_dps({"106": 1, "111": 30})
+    assert c.fan_mode == "automatic"  # regulating, even though a speed is stored
+    asyncio.run(c.async_set_fan_mode("fixed"))
+    assert c._wifi.sent[-1] == {"106": 0, "111": 30} and c.fan_mode == "fixed"
+    asyncio.run(c.async_set_fan_mode("off"))
+    assert c._wifi.sent[-1] == {"106": 0, "111": 0} and c.fan_mode == "off"
+    asyncio.run(c.async_set_fan_mode("automatic"))
+    assert c._wifi.sent[-1] == {"106": 1} and c.fan_mode == "automatic"
+    # other models keep the plain "Automatic regulation" switch
+    assert not make("isc029bw").has_fan_mode and not make("isc027bw").has_fan_mode

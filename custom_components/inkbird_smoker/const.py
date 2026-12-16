@@ -29,6 +29,9 @@ TUYA_REGIONS = {
 
 # --- options ----------------------------------------------------------------
 CONF_USER_CODE = "user_code"  # Smart Life app user code (QR login)
+# fan mode (models with a fixed fan speed setting)
+FAN_AUTO, FAN_FIXED, FAN_OFF = "automatic", "fixed", "off"
+FAN_MODES = [FAN_AUTO, FAN_FIXED, FAN_OFF]
 OPT_NOTIFY_TARGETS = "notify_targets"        # list of "notify.xyz" services / notify entities
 OPT_CRITICAL_TARGETS = "critical_targets"    # subset that gets critical (iOS) / alarm (Android)
 OPT_LIVE_ACTIVITY_TARGET = "live_activity_target"

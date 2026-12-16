@@ -25,6 +25,9 @@ from .ble import InkbirdBle
 from . import frames
 from .models import FAMILY_FFF3, FAMILY_ISC007, FAMILY_TUYA_FRAMES, Model, get_model
 from .const import (
+    FAN_AUTO,
+    FAN_FIXED,
+    FAN_OFF,
     CONF_BLE_ADDRESS,
     CONF_MODEL,
     EVENT_COOK_FINISHED,
@@ -335,13 +338,43 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
             raise HomeAssistantError(f"The {self.model.name} has no probe alarms in the controller")
         await self._ble_write("fff3", frame)
 
-    async def async_write_fan_speed(self, percent: int) -> None:
-        """Fixed fan speed setting (ISC-007BW over Wi-Fi, DP 111). Untested."""
+    # --- fan mode: automatic regulation / fixed speed / off ----------------
+    @property
+    def has_fan_mode(self) -> bool:
+        """Fixed fan speed available (ISC-007BW over Wi-Fi): fan mode select instead of a switch."""
+        return self.model.fixed_fan and self.has_wifi
+
+    @property
+    def fan_mode(self) -> str | None:
+        d = self.data
+        if d.fan_on is None:
+            return None
+        if d.fan_on:
+            return FAN_AUTO
+        return FAN_FIXED if (d.fan_speed_setting or 0) > 0 else FAN_OFF
+
+    async def async_set_fan_mode(self, mode: str, speed: int | None = None) -> None:
+        """Automatic: the controller regulates. Fixed: regulation off, fan at a set speed. Untested."""
         if not self.model.fixed_fan:
             raise HomeAssistantError(f"The {self.model.name} has no fixed fan speed setting")
         if not self._wifi_ready:
-            raise HomeAssistantError("The fixed fan speed needs the Wi-Fi connection")
-        self._send_007(dps007.encode(fan_speed=percent))
+            raise HomeAssistantError("The fan mode needs the Wi-Fi connection")
+        if mode == FAN_AUTO:
+            self._send_007(dps007.encode(fan_on=True))
+        elif mode == FAN_FIXED:
+            speed = speed or self.data.fan_speed_setting or 50
+            self._send_007(dps007.encode(fan_on=False, fan_speed=speed))
+        elif mode == FAN_OFF:
+            self._send_007(dps007.encode(fan_on=False, fan_speed=0))
+        else:
+            raise HomeAssistantError(f"Unknown fan mode {mode}")
+
+    async def async_write_fan_speed(self, percent: int) -> None:
+        """Fixed fan speed: switches to fixed mode (no regulation) at this speed."""
+        if percent <= 0:
+            await self.async_set_fan_mode(FAN_OFF)
+        else:
+            await self.async_set_fan_mode(FAN_FIXED, percent)
 
     @property
     def _wifi_ready(self) -> bool:

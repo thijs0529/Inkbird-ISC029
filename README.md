@@ -31,7 +31,7 @@ Primo, Vision Grill, Weber and other kamado and charcoal grills.</sub>
 
 - 🌡️ **Pit + meat probes** — live via Bluetooth, Wi-Fi as fallback
 - 🎯 **Pit target** — read and set
-- 💨 **Automatic fan regulation** — start / stop, current fan speed in %
+- 🔄 **Automatic fan regulation** — start / stop, current fan output in %
 - 🔔 **Probe done alerts** — critical on phones, repeats until you tap *Seen*
 - ⏱️ **Time to done** — estimated per probe
 - 🧱 **Stall detection** — alert at start and end (wrap time!)
@@ -44,10 +44,14 @@ Primo, Vision Grill, Weber and other kamado and charcoal grills.</sub>
 - 📉 **Anti-overshoot** 🧪 — HA steers the pit target and learns per cook (ISC-027BW)
 - 📡 **No cloud while cooking** — fully local
 
-> 💨 **How the fan works** — **Regulation** starts or stops the controller's **automatic
-> mode**: the Inkbird itself decides when and how hard the fan blows to reach the pit
-> target. *Fan speed* only shows what it is doing. A fixed, manual fan speed is only
-> available on the ISC-007BW over Wi-Fi, as an untested experimental setting.
+> 💨 **How the fan works** — two different things, never mixed:
+>
+> | | What it does | Models |
+> |---|---|---|
+> | 🔄 **Automatic regulation** | The Inkbird decides when and how hard the fan blows to reach the pit target | all |
+> | 🔒 **Fixed speed (no regulation)** | The fan runs at the speed you set; the Inkbird does **not** regulate | ISC-007BW over Wi-Fi (🧪 untested) |
+>
+> *Fan output* shows what the fan is doing right now.
 
 ---
 
@@ -228,8 +232,9 @@ controller currently has. Pit-deviation alerts use your target.
 
 📟 Set **Probe 1/2 alarm on controller** to let the controller beep by itself (0 = off).
 
-💨 Over Wi-Fi there is also **Fixed fan speed (experimental)** (Tuya DP 111). How the
-controller combines it with *Regulation* is not confirmed yet.
+💨 Over Wi-Fi the fan has a **Fan mode** instead of a switch: *Automatic (regulation)*,
+*Fixed speed (no regulation)* or *Off*. Setting **Fixed fan speed** switches to fixed mode;
+choose *Automatic* to let the Inkbird regulate again. 🧪 Untested.
 
 </details>
 
@@ -288,8 +293,9 @@ Pulled pork: 110 / 95
 |---|---|---|
 | Pit, Probe 1–N | Sensor | all |
 | Pit target | Sensor + Number | all |
-| Regulation | Switch | all — starts / stops the automatic mode |
-| Fan speed | Sensor | all — read only, set by the controller |
+| Automatic regulation | Switch | all except 007 over Wi-Fi — starts / stops the automatic mode |
+| Fan mode | Select | 007 over Wi-Fi — *Automatic (regulation)* · *Fixed speed (no regulation)* · *Off* (🧪 untested) |
+| Fan output | Sensor | all — what the fan does now (read only) |
 | Probe N target | Number | all |
 | Probe N done at | Sensor | all |
 | Probe N stall | Binary sensor | all |
@@ -298,7 +304,7 @@ Pulled pork: 110 / 95
 | Preset | Select | all |
 | Alerts · Stop alarm | Switch · Button | all |
 | Probe N alarm on controller | Number | 027 · 007 |
-| Fixed fan speed (experimental) | Number | 007 over Wi-Fi — untested |
+| Fixed fan speed (no regulation) | Number | 007 over Wi-Fi — sets *Fan mode* to fixed (🧪 untested) |
 | Anti-overshoot (experimental) | Switch + Sensor | 027 |
 | Probe 3/4 battery · in charger | Sensor · Binary sensor | 029 |
 | Connection · Online · Raw data | Diagnostic | all |

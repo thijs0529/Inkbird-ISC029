@@ -19,7 +19,10 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     rt = entry.runtime_data
-    entities: list[SwitchEntity] = [RegulationSwitch(rt), AlertsSwitch(rt)]
+    entities: list[SwitchEntity] = [AlertsSwitch(rt)]
+    if not rt.coordinator.has_fan_mode:
+        # models without a fixed fan speed: automatic regulation on/off
+        entities.insert(0, RegulationSwitch(rt))
     if rt.coordinator.model.anti_overshoot:
         entities.append(AntiOvershootSwitch(rt))
     async_add_entities(entities)
@@ -33,7 +36,7 @@ class RegulationSwitch(InkbirdEntity, SwitchEntity):
     """
 
     _attr_translation_key = "regulation"
-    _attr_icon = "mdi:fan"
+    _attr_icon = "mdi:fan-auto"
 
     def __init__(self, rt: InkbirdRuntime) -> None:
         super().__init__(rt, "regulation")

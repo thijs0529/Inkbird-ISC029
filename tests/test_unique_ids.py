@@ -15,7 +15,7 @@ FROZEN = {
     "stop_alarm", "pit_target_set", "probe_{index + 1}_target", "probe_{index + 1}_device_alarm",
     "preset", "pit", "probe_{slot}", "pit_target", "fan_speed", "source", "raw",
     "probe_{index + 3}_battery", "probe_{index + 1}_eta", "cook_log", "anti_overshoot_phase",
-    "regulation", "alerts", "anti_overshoot", "fixed_fan_speed",
+    "regulation", "alerts", "anti_overshoot", "fixed_fan_speed", "fan_mode",
 }
 
 

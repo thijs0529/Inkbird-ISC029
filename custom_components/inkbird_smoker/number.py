@@ -29,7 +29,7 @@ async def async_setup_entry(
     entities += [ProbeTargetNumber(rt, i) for i in range(meat)]
     if model.device_alarms:
         entities += [DeviceAlarmNumber(rt, i) for i in range(meat)]
-    if model.fixed_fan and rt.coordinator.has_wifi:
+    if rt.coordinator.has_fan_mode:
         entities.append(FixedFanSpeedNumber(rt))
     async_add_entities(entities)
 
@@ -130,8 +130,8 @@ class DeviceAlarmNumber(InkbirdEntity, NumberEntity):
 class FixedFanSpeedNumber(InkbirdEntity, NumberEntity):
     """Fixed fan speed setting (ISC-007BW over Wi-Fi, Tuya DP 111). UNTESTED.
 
-    Separate from Regulation (the automatic mode). How the controller combines the
-    two is not confirmed yet; see the README.
+    Setting it switches the fan mode to "Fixed speed (no regulation)": the controller
+    no longer regulates. Fan mode "Automatic" gives regulation back.
     """
 
     _attr_translation_key = "fixed_fan_speed"
