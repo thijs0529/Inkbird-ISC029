@@ -199,3 +199,32 @@ def test_027_anti_overshoot_steers_pit_target(monkeypatch):
     clock[0] += 60
     asyncio.run(c.async_set_anti_overshoot(False))
     assert round(c.data.grill_target_c) == 110 and c.data.fan_on is True
+
+
+def _alerts_module():
+    sys.modules["homeassistant.core"].Event = object
+    sys.modules.setdefault("homeassistant.helpers.entity_registry", types.ModuleType("homeassistant.helpers.entity_registry"))
+    sys.modules["homeassistant.helpers"].entity_registry = sys.modules["homeassistant.helpers.entity_registry"]
+    util = sys.modules.setdefault("homeassistant.util", types.ModuleType("homeassistant.util"))
+    util.dt = sys.modules.setdefault("homeassistant.util.dt", types.ModuleType("homeassistant.util.dt"))
+    from inkbird_smoker import alerts
+
+    return alerts
+
+
+def test_alert_types_are_separate_from_targets():
+    alerts = _alerts_module()
+    m = alerts.AlertManager.__new__(alerts.AlertManager)
+    phone, tv = "notify.mobile_app_iphone", "notify.living_room_tv"
+    m.entry = types.SimpleNamespace(options={"notify_targets": [phone, tv]})
+    # not configured: every kind, stall/cook to phones only
+    assert m.targets_for("done") == ([phone, tv], False)
+    assert m.targets_for("stall") == ([phone, tv], True)
+    # only "done" and "pit" ticked
+    m.entry.options = {"notify_targets": [phone, tv], "alert_kinds": ["done", "pit"]}
+    assert m.targets_for("done")[0] == [phone, tv]
+    assert m.targets_for("pit")[0] == [phone, tv]
+    assert m.targets_for("near_done")[0] == [] and not m.kind_enabled("stall")
+    # nothing ticked: no alerts at all
+    m.entry.options = {"notify_targets": [phone], "alert_kinds": []}
+    assert all(m.targets_for(k)[0] == [] for k in alerts.ALERT_KINDS)

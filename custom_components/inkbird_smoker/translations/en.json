@@ -33,7 +33,7 @@
       },
       "alerts": {
         "title": "Alerts",
-        "description": "Choose where cook alerts go. Mobile apps get critical alerts when a probe is done (iPhone: also in silent mode). The Live Activity shows all probes on the lock screen of one phone.",
+        "description": "Choose where cook alerts go. Which alerts are sent is the next step. Mobile apps get critical alerts when a probe is done (iPhone: also in silent mode). The Live Activity shows all probes on the lock screen of one phone.",
         "data": {
           "notify_targets": "Send alerts to",
           "live_activity_target": "Live Activity / Live Update on",
@@ -56,6 +56,13 @@
           "manual": "Wi-Fi, enter IP address, device ID and local key",
           "bluetooth_only": "Bluetooth only (reading works; to change the pit target or regulation this model needs one Wi-Fi connection)"
         }
+      },
+      "alert_types": {
+        "title": "Alert types",
+        "description": "Choose which alerts are sent. Where they go is set under Alert targets. The Live Activity is not affected.",
+        "data": {
+          "alert_kinds": "Send these alerts"
+        }
       }
     },
     "error": {
@@ -76,6 +83,7 @@
         "title": "Inkbird smoker controller",
         "menu_options": {
           "alerts": "Alert targets",
+          "alert_types": "Alert types",
           "thresholds": "Alert thresholds",
           "presets": "Cook presets"
         }
@@ -102,6 +110,13 @@
         "description": "One preset per line as **Name: pit / core** in °C, for example `Brisket done: 130 / 95`.",
         "data": {
           "presets": "Presets"
+        }
+      },
+      "alert_types": {
+        "title": "Alert types",
+        "description": "Choose which alerts are sent. Where they go is set under Alert targets. The Live Activity is not affected.",
+        "data": {
+          "alert_kinds": "Send these alerts"
         }
       }
     },
@@ -203,6 +218,18 @@
     "button": {
       "stop_alarm": {
         "name": "Stop alarm"
+      }
+    }
+  },
+  "selector": {
+    "alert_kinds": {
+      "options": {
+        "done": "🔔 Probe done (critical, repeats until you tap Seen)",
+        "near_done": "⏳ Probe almost done (with expected time)",
+        "stall": "🧱 Stall start and end",
+        "pit": "🌡️ Pit off target",
+        "offline": "📡 Controller offline",
+        "cook": "📒 Cook finished (summary)"
       }
     }
   }

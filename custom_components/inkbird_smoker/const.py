@@ -37,6 +37,11 @@ OPT_PIT_DEVIATION_MINUTES = "pit_deviation_minutes"
 OPT_OFFLINE_MINUTES = "offline_minutes"
 OPT_REPEAT_DONE = "repeat_done_alert"
 OPT_PRESETS = "presets"
+# which kinds of alerts are sent (key missing = all)
+ALERT_KINDS = ["done", "near_done", "stall", "pit", "offline", "cook"]
+OPT_ALERT_KINDS = "alert_kinds"
+# alerts that by default go to phones only (not TVs, speakers, …)
+PHONES_ONLY_KINDS = {"stall", "cook"}
 
 DEFAULT_NEAR_DONE_OFFSET = 5
 DEFAULT_PIT_DEVIATION = 15

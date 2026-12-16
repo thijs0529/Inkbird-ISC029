@@ -28,12 +28,14 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     ACTION_SEEN_PREFIX,
+    ALERT_KINDS,
     DEFAULT_NEAR_DONE_OFFSET,
     DEFAULT_OFFLINE_MINUTES,
     DEFAULT_PIT_DEVIATION,
     DEFAULT_PIT_DEVIATION_MINUTES,
     EVENT_COOK_FINISHED,
     MEAT_PROBES,
+    OPT_ALERT_KINDS,
     OPT_LIVE_ACTIVITY_TARGET,
     OPT_NEAR_DONE_OFFSET,
     OPT_NOTIFY_TARGETS,
@@ -41,6 +43,7 @@ from .const import (
     OPT_PIT_DEVIATION,
     OPT_PIT_DEVIATION_MINUTES,
     OPT_REPEAT_DONE,
+    PHONES_ONLY_KINDS,
     REPEAT_BURST,
     REPEAT_BURST_GAP,
     REPEAT_MAX_MINUTES,
@@ -98,6 +101,16 @@ class AlertManager:
     @property
     def targets(self) -> list[str]:
         return list(self._opts.get(OPT_NOTIFY_TARGETS, []))
+
+    def kind_enabled(self, kind: str) -> bool:
+        """Configure → Alert types (not set = every kind)."""
+        return kind in self._opts.get(OPT_ALERT_KINDS, ALERT_KINDS)
+
+    def targets_for(self, kind: str) -> tuple[list[str], bool]:
+        """Targets for one kind of alert, and whether to skip non-phone targets."""
+        if not self.kind_enabled(kind):
+            return [], False
+        return self.targets, kind in PHONES_ONLY_KINDS
 
     # --- lifecycle --------------------------------------------------------
     @callback
@@ -157,7 +170,7 @@ class AlertManager:
             parts.append(text)
         if d.get("lid_opened"):
             parts.append(f"lid opened {d['lid_opened']}×")
-        self._fire("📒 Cook finished", " · ".join(parts), critical=False, tag="inkbird_cook", phones_only=True)
+        self._fire("📒 Cook finished", " · ".join(parts), critical=False, tag="inkbird_cook", kind="cook")
 
     # --- evaluation -------------------------------------------------------
     @callback
@@ -192,11 +205,12 @@ class AlertManager:
                     + (f", expected done at {_hhmm(eta)}" if eta else ""),
                     critical=False,
                     tag=f"inkbird_near_{i + 1}",
+                    kind="near_done",
                 )
             if not self._done_latched[i] and temp >= target:
                 self._done_latched[i] = self._near_latched[i] = True
                 task = self._done_tasks[i]
-                if task is None or task.done():
+                if self.kind_enabled("done") and (task is None or task.done()):
                     self._done_tasks[i] = self.entry.async_create_background_task(
                         self.hass, self._done_alarm(i), f"inkbird_done_{i + 1}"
                     )
@@ -212,6 +226,7 @@ class AlertManager:
                     "Time to wrap?",
                     critical=False,
                     tag=f"inkbird_stall_{i + 1}",
+                    kind="stall",
                 )
             elif not p.stalled and self._stalled[i] and p.last_temp is not None:
                 self._fire(
@@ -220,7 +235,7 @@ class AlertManager:
                     f"{round(p.stall_total(time.time()) / 60)} min.",
                     critical=False,
                     tag=f"inkbird_stall_{i + 1}",
-                    phones_only=True,
+                    kind="stall",
                 )
             self._stalled[i] = p.stalled
 
@@ -248,6 +263,7 @@ class AlertManager:
                         f"Pit {_fmt(pit)} °C, target {pit_target:.0f} °C",
                         critical=False,
                         tag="inkbird_pit",
+                        kind="pit",
                     )
             elif diff <= limit:
                 self._pit_bad_since = None
@@ -267,6 +283,7 @@ class AlertManager:
                     f"The controller has been unreachable for {minutes:.0f} minutes.",
                     critical=False,
                     tag="inkbird_offline",
+                    kind="offline",
                 )
 
         self._live_update()
@@ -329,10 +346,11 @@ class AlertManager:
         critical: bool,
         tag: str | None = None,
         action: str | None = None,
-        phones_only: bool = False,
+        kind: str = "done",
     ) -> None:
         ent_reg = er.async_get(self.hass)
-        for target in self.targets:
+        targets, phones_only = self.targets_for(kind)
+        for target in targets:
             try:
                 if target.startswith("notify.mobile_app_"):
                     data: dict[str, Any] = {

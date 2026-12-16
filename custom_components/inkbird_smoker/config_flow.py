@@ -49,6 +49,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    ALERT_KINDS,
     CONF_BLE_ADDRESS,
     CONF_MODEL,
     CONF_DEVICE_ID,
@@ -64,6 +65,7 @@ from .const import (
     DEFAULT_PRESETS,
     DEFAULT_PROTOCOL_VERSION,
     DOMAIN,
+    OPT_ALERT_KINDS,
     OPT_LIVE_ACTIVITY_TARGET,
     OPT_NEAR_DONE_OFFSET,
     OPT_NOTIFY_TARGETS,
@@ -143,6 +145,21 @@ def _alerts_schema(hass: HomeAssistant, current: dict[str, Any]) -> vol.Schema:
     )
 
 
+def _alert_kinds_schema(current: dict[str, Any]) -> vol.Schema:
+    return vol.Schema(
+        {
+            vol.Optional(OPT_ALERT_KINDS, default=list(current.get(OPT_ALERT_KINDS, ALERT_KINDS))): SelectSelector(
+                SelectSelectorConfig(
+                    options=ALERT_KINDS,
+                    multiple=True,
+                    mode=SelectSelectorMode.LIST,
+                    translation_key="alert_kinds",
+                )
+            ),
+        }
+    )
+
+
 def _clean_alert_input(user_input: dict[str, Any]) -> dict[str, Any]:
     out = dict(user_input)
     if out.get(OPT_LIVE_ACTIVITY_TARGET) == _NO_LIVE:
@@ -160,6 +177,7 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
         self._data: dict[str, Any] = {}
         self._cloud_devices: list[CloudDevice] = []
         self._title = "Inkbird"
+        self._options: dict[str, Any] = {}
 
     @staticmethod
     @callback
@@ -394,9 +412,19 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
                 OPT_PIT_DEVIATION_MINUTES: DEFAULT_PIT_DEVIATION_MINUTES,
                 OPT_OFFLINE_MINUTES: DEFAULT_OFFLINE_MINUTES,
             }
+            self._options = options
+            return await self.async_step_alert_types()
+        return self.async_show_form(step_id="alerts", data_schema=_alerts_schema(self.hass, {}))
+
+    async def async_step_alert_types(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Which alerts are sent (separate from where they go)."""
+        if user_input is not None:
+            options = {**self._options, OPT_ALERT_KINDS: user_input.get(OPT_ALERT_KINDS, [])}
             self._data.setdefault(CONF_MODEL, DEFAULT_MODEL)
             return self.async_create_entry(title=self._title, data=self._data, options=options)
-        return self.async_show_form(step_id="alerts", data_schema=_alerts_schema(self.hass, {}))
+        return self.async_show_form(step_id="alert_types", data_schema=_alert_kinds_schema({}))
 
 
 # ---------------------------------------------------------------------------
@@ -404,7 +432,9 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
 # ---------------------------------------------------------------------------
 class InkbirdOptionsFlow(OptionsFlow):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="init", menu_options=["alerts", "thresholds", "presets"])
+        return self.async_show_menu(
+            step_id="init", menu_options=["alerts", "alert_types", "thresholds", "presets"]
+        )
 
     def _save(self, changes: dict[str, Any]) -> ConfigFlowResult:
         return self.async_create_entry(data={**self.config_entry.options, **changes})
@@ -414,6 +444,15 @@ class InkbirdOptionsFlow(OptionsFlow):
             return self._save(_clean_alert_input(user_input))
         return self.async_show_form(
             step_id="alerts", data_schema=_alerts_schema(self.hass, dict(self.config_entry.options))
+        )
+
+    async def async_step_alert_types(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            return self._save({OPT_ALERT_KINDS: user_input.get(OPT_ALERT_KINDS, [])})
+        return self.async_show_form(
+            step_id="alert_types", data_schema=_alert_kinds_schema(dict(self.config_entry.options))
         )
 
     async def async_step_thresholds(

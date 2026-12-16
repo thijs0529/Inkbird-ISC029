@@ -173,12 +173,15 @@ controller currently has. Pit-deviation alerts use your target.
 
 | | |
 |---|---|
-| 📲 Targets | Picked during setup — phones, TVs, displays (any notify target) |
+| 📲 Alert targets | *Where* alerts go — phones, TVs, displays (any notify target) |
+| ☑️ Alert types | *Which* alerts are sent — tick them on or off |
 | 🚨 Probe done | Critical alert, 3× every 3 s, then 30 s pause, until *Seen* / *Stop alarm* / probe pulled |
 | ⏳ Almost done | Includes the expected done time |
 | 🧱 Stall | Alert at start and end |
 | 🌡️ Pit off target | Paused while the lid is open |
 | 📒 Cook finished | Summary notification + event `inkbird_smoker_cook_finished` |
+
+Both are asked during setup and can be changed under **Configure → Alert targets / Alert types**.
 
 **Presets** — *Configure → Cook presets*, one per line, `Name: pit / core` in °C:
 
