@@ -35,6 +35,8 @@ views:
     entity: switch.inkbird_isc_029bw_alerts
     show_state: true
     show_icon: true
+    tap_action:
+      action: toggle
   sections:
   - type: grid
     cards:
@@ -90,6 +92,13 @@ views:
     - type: tile
       entity: switch.inkbird_isc_029bw_automatic_regulation
       name: Automatic regulation
+      tap_action:
+        action: toggle
+      icon_tap_action:
+        action: toggle
+      features:
+      - type: toggle
+      features_position: inline
       grid_options:
         columns: 12
     - type: tile
