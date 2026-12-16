@@ -1,6 +1,6 @@
 """Cook analysis (time to done, stall, lid open, cook log) on a synthetic 10 h brisket."""
 import math, sys, pathlib
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'custom_components' / 'inkbird_isc029bw'))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'custom_components' / 'inkbird_smoker'))
 import analysis as a
 
 

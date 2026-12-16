@@ -52,7 +52,7 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-LIVE_TAG = "inkbird_isc029bw_live"
+LIVE_TAG = "inkbird_smoker_live"
 LIVE_MIN_INTERVAL = 20  # s between Live Activity updates
 ARM_WINDOW = 5          # pit must come within 5 °C of target before deviation alerts arm
 HYSTERESIS = 2          # °C below a threshold before an alert can fire again

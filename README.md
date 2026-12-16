@@ -64,10 +64,17 @@ confirmed or fixed.
 You need a Bluetooth adapter or an ESPHome Bluetooth proxy with `active: true` near the
 controller (passive scanners such as Shelly cannot connect).
 
-### Upgrading from 1.x (ISC-029BW only)
+### Upgrading from 1.x / 2.x
 
-Version 2.0 is a drop-in update: same integration, same entities, same automations.
-Existing setups are treated as an ISC-029BW automatically, nothing to reconfigure.
+Since 3.0 the integration domain is `inkbird_smoker` (was `inkbird_isc029bw`), so Home
+Assistant sees it as a new integration:
+
+1. Note your settings (alert targets, presets), then remove the old *Inkbird ISC-029BW*
+   integration under Settings → Devices & services.
+2. Update in HACS and restart Home Assistant.
+3. Add **Inkbird Smoker Controller** again (Bluetooth discovery or *Add integration*).
+4. Keep the same device name: your entity IDs, dashboards and automations then stay the
+   same.
 
 ### Wi-Fi (ISC-029BW / ISC-028-BW)
 
@@ -120,7 +127,7 @@ All of this is worked out inside Home Assistant from the temperatures, no extra 
 - **Cook log** – a cook starts when a meat probe reads a temperature (wireless probes: out
   of the charger) and is saved 10 minutes after the last probe is removed, or after the
   controller has been off for 10 minutes. Cooks shorter than 10 minutes are not saved. The
-  last 20 cooks are in the `history` attribute; the event `inkbird_isc029bw_cook_finished`
+  last 20 cooks are in the `history` attribute; the event `inkbird_smoker_cook_finished`
   carries the summary for your own automations.
 
 ### Presets

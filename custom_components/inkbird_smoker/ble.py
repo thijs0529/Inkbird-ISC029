@@ -144,7 +144,7 @@ class InkbirdBle:
         self._connecting = True
         self._last_attempt = time.monotonic()
         self._entry.async_create_background_task(
-            self._hass, self._connect(info.device), "inkbird_isc029bw_ble_connect"
+            self._hass, self._connect(info.device), "inkbird_smoker_ble_connect"
         )
 
     async def _connect(self, device: BLEDevice) -> None:
@@ -176,7 +176,7 @@ class InkbirdBle:
             self._on_connected(True)
             if self._io.poll:
                 self._poll_task = self._entry.async_create_background_task(
-                    self._hass, self._poll(client), "inkbird_isc029bw_ble_poll"
+                    self._hass, self._poll(client), "inkbird_smoker_ble_poll"
                 )
         except (BleakError, TimeoutError, OSError) as err:
             _LOGGER.debug("%s Bluetooth connect failed: %s", self._model.name, err)

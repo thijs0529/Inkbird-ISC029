@@ -71,14 +71,14 @@ def _stub_homeassistant():
     mod("bleak.exc", BleakError=type("BleakError", (Exception,), {}))
     mod("bleak_retry_connector", BleakClientWithServiceCache=object, establish_connection=None)
     mod("tinytuya")
-    pkg = types.ModuleType("inkbird_isc029bw")
-    pkg.__path__ = [str(ROOT / "inkbird_isc029bw")]
-    sys.modules["inkbird_isc029bw"] = pkg
+    pkg = types.ModuleType("inkbird_smoker")
+    pkg.__path__ = [str(ROOT / "inkbird_smoker")]
+    sys.modules["inkbird_smoker"] = pkg
 
 
 _stub_homeassistant()
-from inkbird_isc029bw import coordinator as co  # noqa: E402
-from inkbird_isc029bw import frames  # noqa: E402
+from inkbird_smoker import coordinator as co  # noqa: E402
+from inkbird_smoker import frames  # noqa: E402
 
 
 class FakeBle:

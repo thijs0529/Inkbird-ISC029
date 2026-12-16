@@ -116,7 +116,7 @@ class TuyaLink:
 
     def start(self) -> None:
         self._thread = threading.Thread(
-            target=self._run, name=f"inkbird_isc029bw_{self._device_id}", daemon=True
+            target=self._run, name=f"inkbird_smoker_{self._device_id}", daemon=True
         )
         self._thread.start()
 

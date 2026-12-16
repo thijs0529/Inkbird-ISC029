@@ -5,7 +5,7 @@ import pathlib
 import struct
 import sys
 
-PKG = pathlib.Path(__file__).resolve().parents[1] / "custom_components" / "inkbird_isc029bw"
+PKG = pathlib.Path(__file__).resolve().parents[1] / "custom_components" / "inkbird_smoker"
 
 
 def _load(name):

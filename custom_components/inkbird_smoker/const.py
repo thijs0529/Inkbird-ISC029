@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-DOMAIN = "inkbird_isc029bw"
+DOMAIN = "inkbird_smoker"
 MANUFACTURER = "Inkbird"
 
 # --- config entry data ------------------------------------------------------
@@ -81,4 +81,4 @@ REPEAT_PAUSE = 30         # ... then 30 s pause
 REPEAT_MAX_MINUTES = 30
 ACTION_SEEN_PREFIX = "INKBIRD_SEEN_"
 
-EVENT_COOK_FINISHED = "inkbird_isc029bw_cook_finished"
+EVENT_COOK_FINISHED = "inkbird_smoker_cook_finished"

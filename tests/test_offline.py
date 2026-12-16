@@ -1,7 +1,7 @@
 """Tests that run without Home Assistant: protocol + presets, on real captured frames."""
 import base64, importlib.util, pathlib, sys
 
-BASE = pathlib.Path(__file__).resolve().parents[1] / "custom_components" / "inkbird_isc029bw"
+BASE = pathlib.Path(__file__).resolve().parents[1] / "custom_components" / "inkbird_smoker"
 
 def load(name):
     spec = importlib.util.spec_from_file_location(name, BASE / f"{name}.py")
