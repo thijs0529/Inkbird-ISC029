@@ -423,3 +423,27 @@ def test_029_without_settings_explains_and_greys_out():
         except co.HomeAssistantError as err:
             assert err.translation_key == key
     assert make("isc027bw").can_write_settings is True
+
+
+def test_live_activity_updates_are_silent():
+    alerts, m, _events, calls = _manager(
+        options={"live_activity_target": "notify.mobile_app_iphone"}
+    )
+    temps = {1: 60.0}
+    data = types.SimpleNamespace(probe_c=lambda i: temps.get(i, 110.0 if i == 0 else None))
+    m.runtime = types.SimpleNamespace(
+        alerts_enabled=True,
+        probe_targets=[90.0, None, None, None],
+        coordinator=types.SimpleNamespace(data=data),
+    )
+    m._live_text, m._live_sent_at, m._live_active = None, -1e9, False
+    tasks = []
+    m.hass.async_create_task = lambda coro: tasks.append(coro)
+    m._live_update()  # start: may alert
+    temps[1] = 65.0
+    m._live_sent_at = -1e9
+    m._live_update()  # update: silent
+    for t in tasks:
+        asyncio.run(t)
+    first, second = calls[0][2]["data"], calls[1][2]["data"]
+    assert "silent" not in first and second["silent"] is True and second["alert_once"]

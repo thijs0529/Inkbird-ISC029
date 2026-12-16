@@ -59,7 +59,7 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 LIVE_TAG = "inkbird_smoker_live"
-LIVE_MIN_INTERVAL = 20  # s between Live Activity updates
+LIVE_MIN_INTERVAL = 60  # s between Live Activity updates (they are silent, see _live_update)
 ARM_WINDOW = 5  # pit must come within 5 °C of target before deviation alerts arm
 HYSTERESIS = 2  # °C below a threshold before an alert can fire again
 
@@ -456,7 +456,11 @@ class AlertManager:
         color = (
             "#43A047" if lead[1] >= lead[2] else "#FB8C00" if lead[1] >= lead[2] - 5 else "#E53935"
         )
+        # Only the start may alert; every later update is silent (iOS: no sound/vibration, no
+        # lighting up the screen; Android: alert_once). Alerts themselves still come through.
+        first = not self._live_active
         self._live_text, self._live_sent_at, self._live_active = text, now, True
+        extra = {} if first else {"silent": True}
         self.hass.async_create_task(
             self.hass.services.async_call(
                 "notify",
@@ -474,6 +478,8 @@ class AlertManager:
                         "notification_icon_color": color,
                         "progress_bar_color": color,
                         "color": color,
+                        "alert_once": True,
+                        **extra,
                     },
                 },
             )
