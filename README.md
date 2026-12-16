@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://hacs.xyz/docs/faq/custom_repositories"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS"></a>
-  <a href="https://github.com/thijs0529/Inkbird-ISC029/releases"><img src="https://img.shields.io/github/v/release/thijs0529/Inkbird-ISC029" alt="Release"></a>
+  <a href="https://github.com/thijs0529/Inkbird-Smoker-Controller/releases"><img src="https://img.shields.io/github/v/release/thijs0529/Inkbird-Smoker-Controller" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT"></a>
 </p>
 
@@ -50,14 +50,14 @@ and only creates what that model has.
 | 🟡 | **ISC-007BW** | 🔵 Bluetooth | pit + 2 | 🧪 protocol from the [HA forum](https://community.home-assistant.io/t/inkbird-isc-007bw-bbq-controller-via-bluetooth/598855) |
 
 🧪 = works on paper, not yet confirmed on hardware. Own one? Open an
-[issue](https://github.com/thijs0529/Inkbird-ISC029/issues) with the **Raw data** sensor.
+[issue](https://github.com/thijs0529/Inkbird-Smoker-Controller/issues) with the **Raw data** sensor.
 
 ---
 
 ## 📦 Installation
 
 1. HACS → **⋮ → Custom repositories**
-2. URL `thijs0529/Inkbird-ISC029`, category **Integration** → **Add**
+2. URL `thijs0529/Inkbird-Smoker-Controller`, category **Integration** → **Add**
 3. Search **Inkbird Smoker Controller** → **Download**
 4. Restart Home Assistant
 5. **Settings → Devices & services** — your controller shows up as *Discovered*,
