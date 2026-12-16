@@ -92,16 +92,28 @@ Primo, Vision Grill, Weber and other kamado and charcoal grills.</sub>
 
 | Option | You need |
 |---|---|
-| 📶 **Find automatically** ⭐ | A free Tuya IoT project (see below) |
+| 📱 **Smart Life app login** ⭐ | Your app's **User code**, then scan a QR code — no developer account |
+| 📶 Tuya IoT project | Access ID + Secret of a free Tuya IoT project (see below) |
 | ✍️ Manual | IP address, device ID, local key |
 | 🔵 Bluetooth only | Nothing — but pit target / regulation need one Wi-Fi link first |
 
-**Tuya IoT project (once, ~5 min)**
+**📱 Smart Life app login**
+
+1. In **Smart Life** / **Tuya Smart**: **Me → ⚙️ Settings → Account and Security → User Code**
+2. Enter that code in Home Assistant, scan the QR code with the app and confirm
+3. The controller, its device ID and local key are found automatically (nothing is stored)
+
+<details>
+<summary>📶 Tuya IoT project (alternative)</summary>
+
+<br>
 
 1. [platform.tuya.com](https://platform.tuya.com) → **Cloud → Development → Create Cloud Project**
    (*Smart Home*, data center of your app account — Europe: *Central Europe*)
 2. **Devices → Link App Account** → scan the QR code with Smart Life
 3. Paste **Access ID** + **Access Secret** in the setup dialog (used once, not stored)
+
+</details>
 
 > ⚠️ Removing the controller from Smart Life: **never choose "erase data"**. It can wipe
 > the controller's configuration (blank display, no fan). Re-pairing also changes the

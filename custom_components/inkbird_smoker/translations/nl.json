@@ -52,7 +52,8 @@
         "title": "Verbinding",
         "description": "Hoe moet Home Assistant met de controller verbinden? Bluetooth wordt automatisch gebruikt als hij in bereik is; via wifi blijft hij overal op je netwerk bereikbaar.",
         "menu_options": {
-          "cloud": "Wifi, automatisch vinden (Tuya-account, aanbevolen)",
+          "qr": "Wifi, inloggen met de Smart Life-app (QR-code, aanbevolen)",
+          "cloud": "Wifi, Tuya IoT-ontwikkelaarsproject (Access ID / Secret)",
           "manual": "Wifi, IP-adres, device-ID en local key invullen",
           "bluetooth_only": "Alleen Bluetooth (uitlezen werkt; voor grilldoel en bijregelen heeft dit model eenmalig wifi nodig)"
         }
@@ -63,6 +64,17 @@
         "data": {
           "alert_kinds": "Deze meldingen sturen"
         }
+      },
+      "qr": {
+        "title": "Inloggen met de Smart Life-app",
+        "description": "Open de **Smart Life**- of **Tuya Smart**-app waarin de controller gekoppeld is → **Ik** → ⚙️ **Instellingen** → **Account en beveiliging** → **Gebruikerscode**, en vul die code hier in.",
+        "data": {
+          "user_code": "Gebruikerscode"
+        }
+      },
+      "qr_scan": {
+        "title": "Scan de QR-code",
+        "description": "Tik in de **Smart Life**- / **Tuya Smart**-app op het scan-icoon (rechtsboven op **Thuis** of **Ik**), scan deze code en bevestig het inloggen. Druk daarna op **Verzenden**. Het inloggen wordt alleen gebruikt om device-ID en local key van de controller op te halen; er wordt niets bewaard."
       }
     },
     "error": {
@@ -70,7 +82,10 @@
       "no_devices": "Geen Inkbird smoker-controller gevonden in dit Tuya-project. Is je app-account aan het project gekoppeld?",
       "cannot_connect": "Kan niet verbinden. Controleer het IP-adres en of de controller aan staat.",
       "invalid_auth": "Verkeerde local key of protocolversie.",
-      "unknown": "Onverwachte fout, zie het logboek."
+      "unknown": "Onverwachte fout, zie het logboek.",
+      "qr_user_code": "Tuya accepteert deze gebruikerscode niet. Controleer hem in de app (Ik → Instellingen → Account en beveiliging).",
+      "qr_not_scanned": "Nog niet ingelogd. Scan de (nieuwe) QR-code met de app, bevestig en druk dan op Verzenden.",
+      "no_devices_app": "Geen Inkbird smoker-controller gevonden in dit app-account. Is hij in deze app gekoppeld?"
     },
     "abort": {
       "already_configured": "Deze controller is al ingesteld.",

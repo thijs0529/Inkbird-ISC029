@@ -52,7 +52,8 @@
         "title": "Connection",
         "description": "How should Home Assistant connect to the controller? Bluetooth is used automatically whenever it is in range; Wi-Fi keeps it reachable everywhere on your network.",
         "menu_options": {
-          "cloud": "Wi-Fi, find it automatically (Tuya account, recommended)",
+          "qr": "Wi-Fi, log in with the Smart Life app (QR code, recommended)",
+          "cloud": "Wi-Fi, Tuya IoT developer project (Access ID / Secret)",
           "manual": "Wi-Fi, enter IP address, device ID and local key",
           "bluetooth_only": "Bluetooth only (reading works; to change the pit target or regulation this model needs one Wi-Fi connection)"
         }
@@ -63,6 +64,17 @@
         "data": {
           "alert_kinds": "Send these alerts"
         }
+      },
+      "qr": {
+        "title": "Smart Life app login",
+        "description": "Open the **Smart Life** or **Tuya Smart** app where the controller is paired → **Me** → ⚙️ **Settings** → **Account and Security** → **User Code**, and enter that code here.",
+        "data": {
+          "user_code": "User code"
+        }
+      },
+      "qr_scan": {
+        "title": "Scan the QR code",
+        "description": "In the **Smart Life** / **Tuya Smart** app tap the scan icon (top right on **Home** or **Me**), scan this code and confirm the login. Then press **Submit**. The login is only used to read the controller's device ID and local key; nothing is stored."
       }
     },
     "error": {
@@ -70,7 +82,10 @@
       "no_devices": "No Inkbird smoker controller found in this Tuya project. Is your app account linked to the project?",
       "cannot_connect": "Cannot connect. Check the IP address and that the controller is powered on.",
       "invalid_auth": "Wrong local key or protocol version.",
-      "unknown": "Unexpected error, see the log."
+      "unknown": "Unexpected error, see the log.",
+      "qr_user_code": "Tuya did not accept this user code. Check it in the app (Me → Settings → Account and Security).",
+      "qr_not_scanned": "Not logged in yet. Scan the (new) QR code with the app, confirm, then press Submit.",
+      "no_devices_app": "No Inkbird smoker controller found in this app account. Is it paired in this app?"
     },
     "abort": {
       "already_configured": "This controller is already configured.",

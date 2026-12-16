@@ -45,8 +45,7 @@ def cloud_find_devices(region: str, access_id: str, access_secret: str) -> list[
         raise PermissionError(str(devices))
     found = []
     for dev in devices:
-        text = f"{dev.get('name', '')} {dev.get('product_name', '')}".lower()
-        if dev.get("category") == "mzj" or "isc" in text or "inkbird" in text:
+        if _is_inkbird(dev.get("category"), dev.get("name"), dev.get("product_name")):
             found.append(
                 CloudDevice(
                     device_id=dev["id"],
@@ -56,6 +55,59 @@ def cloud_find_devices(region: str, access_id: str, access_secret: str) -> list[
                 )
             )
     return found
+
+
+# Smart Life / Tuya Smart app login by QR code (same app registration as Home
+# Assistant's own Tuya integration): no Tuya IoT developer project needed.
+QR_CLIENT_ID = "HA_3y9q4ak7g4ephrvke"
+QR_SCHEMA = "haauthorize"
+QR_PREFIX = "tuyaSmart--qrLogin?token="
+
+
+def _is_inkbird(category: str | None, name: str | None, product: str | None) -> bool:
+    text = f"{name or ''} {product or ''}".lower()
+    return category == "mzj" or "isc" in text or "inkbird" in text
+
+
+def qr_start(user_code: str) -> str:
+    """Ask Tuya for a login QR code for this app user code; returns the token."""
+    from tuya_sharing import LoginControl  # noqa: PLC0415
+
+    response = LoginControl().qr_code(QR_CLIENT_ID, QR_SCHEMA, user_code)
+    if not response.get("success"):
+        raise PermissionError(str(response.get("msg") or response.get("code") or response))
+    return response["result"]["qrcode"]
+
+
+def qr_finish(token: str, user_code: str) -> list[CloudDevice] | None:
+    """After the QR code is scanned: the Inkbird smoker controllers in the app account.
+
+    None = not scanned / not confirmed yet. Nothing is stored: the login is only
+    used to read the device ID and local key.
+    """
+    from tuya_sharing import LoginControl, Manager  # noqa: PLC0415
+
+    ok, info = LoginControl().login_result(token, QR_CLIENT_ID, user_code)
+    if not ok:
+        return None
+    manager = Manager(
+        QR_CLIENT_ID,
+        user_code,
+        info["terminal_id"],
+        info["endpoint"],
+        {k: info.get(k) for k in ("t", "uid", "expire_time", "access_token", "refresh_token")},
+    )
+    manager.update_device_cache()
+    return [
+        CloudDevice(
+            device_id=dev.id,
+            name=dev.name or "Inkbird",
+            local_key=dev.local_key or "",
+            product_name=dev.product_name or "",
+        )
+        for dev in manager.device_map.values()
+        if _is_inkbird(dev.category, dev.name, dev.product_name)
+    ]
 
 
 def lan_find_device(device_id: str) -> tuple[str, str] | None:

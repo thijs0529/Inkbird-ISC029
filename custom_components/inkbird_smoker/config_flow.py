@@ -39,6 +39,9 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    QrCodeSelector,
+    QrCodeSelectorConfig,
+    QrErrorCorrectionLevel,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -58,6 +61,7 @@ from .const import (
     CONF_TUYA_ACCESS_ID,
     CONF_TUYA_ACCESS_SECRET,
     CONF_TUYA_REGION,
+    CONF_USER_CODE,
     DEFAULT_NEAR_DONE_OFFSET,
     DEFAULT_OFFLINE_MINUTES,
     DEFAULT_PIT_DEVIATION,
@@ -79,7 +83,15 @@ from .const import (
 )
 from .models import DEFAULT_MODEL, MODELS, get_model, model_from_ble_name, model_from_tuya_name
 from .presets import parse_presets
-from .tuya import CloudDevice, cloud_find_devices, lan_find_device, test_connection
+from .tuya import (
+    QR_PREFIX,
+    CloudDevice,
+    cloud_find_devices,
+    lan_find_device,
+    qr_finish,
+    qr_start,
+    test_connection,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -263,10 +275,76 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
         if not get_model(self._data.get(CONF_MODEL)).wifi:
             return await self.async_step_bluetooth_only()
         return self.async_show_menu(
-            step_id="connection", menu_options=["cloud", "manual", "bluetooth_only"]
+            step_id="connection", menu_options=["qr", "cloud", "manual", "bluetooth_only"]
         )
 
     # --- Tuya cloud ---------------------------------------------------------
+    # --- Smart Life app login (QR code) --------------------------------------
+    async def async_step_qr(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Ask for the app's user code, then show a QR code to scan with the app."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            self._user_code = user_input[CONF_USER_CODE].strip()
+            try:
+                self._qr_token = await self.hass.async_add_executor_job(qr_start, self._user_code)
+            except PermissionError:
+                errors["base"] = "qr_user_code"
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("Tuya QR login error")
+                errors["base"] = "cannot_connect"
+            else:
+                return await self.async_step_qr_scan()
+        return self.async_show_form(
+            step_id="qr",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_USER_CODE, default=getattr(self, "_user_code", "")): str}
+            ),
+            errors=errors,
+        )
+
+    async def async_step_qr_scan(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                devices = await self.hass.async_add_executor_job(
+                    qr_finish, self._qr_token, self._user_code
+                )
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("Tuya QR login error")
+                devices, errors["base"] = None, "cannot_connect"
+            if devices is None:
+                errors.setdefault("base", "qr_not_scanned")
+                try:  # a fresh code, the old one may have expired
+                    self._qr_token = await self.hass.async_add_executor_job(
+                        qr_start, self._user_code
+                    )
+                except Exception:  # noqa: BLE001
+                    _LOGGER.debug("Could not refresh the QR code", exc_info=True)
+            elif not devices:
+                errors["base"] = "no_devices_app"
+            else:
+                self._cloud_devices = devices
+                if len(devices) == 1:
+                    return await self._use_cloud_device(devices[0])
+                return await self.async_step_pick()
+        return self.async_show_form(
+            step_id="qr_scan",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional("qr_code"): QrCodeSelector(
+                        QrCodeSelectorConfig(
+                            data=f"{QR_PREFIX}{self._qr_token}",
+                            scale=5,
+                            error_correction_level=QrErrorCorrectionLevel.QUARTILE,
+                        )
+                    )
+                }
+            ),
+            errors=errors,
+        )
+
     async def async_step_cloud(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
