@@ -1,4 +1,4 @@
-"""Push-based coordinator: merges Bluetooth and Wi-Fi (Tuya LAN) data."""
+"""Push-based coordinator: merges Bluetooth and Wi-Fi (Tuya LAN) data for every model."""
 
 from __future__ import annotations
 
@@ -20,7 +20,11 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .analysis import CookAnalyzer
 from .ble import InkbirdBle
+from . import frames
+from .models import FAMILY_FFF3, FAMILY_ISC007, FAMILY_TUYA_FRAMES, Model, get_model
 from .const import (
+    CONF_BLE_ADDRESS,
+    CONF_MODEL,
     EVENT_COOK_FINISHED,
     MEAT_PROBES,
     CONF_DEVICE_ID,
@@ -61,6 +65,10 @@ class InkbirdState:
     fan_pct: int | None = None
     probe_battery: list[int | None] = field(default_factory=lambda: [None, None])
     probe_docked: list[bool | None] = field(default_factory=lambda: [None, None])
+    # probe alarms stored in the controller itself (ISC-027BW / ISC-007BW), °C per meat probe
+    device_alarms_c: list[float | None] = field(default_factory=lambda: [None] * MEAT_PROBES)
+    # last raw frames per characteristic (base for writes on ISC-027BW / ISC-007BW)
+    ble_raw: dict[str, bytes] = field(default_factory=dict)
     settings_raw: bytes | None = None
     raw_dps: dict[str, Any] = field(default_factory=dict)
     raw_ble_live: bytes | None = None
@@ -95,11 +103,12 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         super().__init__(hass, _LOGGER, name=DOMAIN, config_entry=entry)
-        self.device_id: str = entry.data.get(CONF_DEVICE_ID) or entry.unique_id or entry.entry_id
+        self.model: Model = get_model(entry.data.get(CONF_MODEL))
+        self.device_id: str = entry.unique_id or entry.data.get(CONF_DEVICE_ID) or entry.entry_id
         self.data = InkbirdState()
         self._store: Store[dict[str, str]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.settings")
         self._wifi: TuyaLink | None = None
-        if entry.data.get(CONF_HOST) and entry.data.get(CONF_LOCAL_KEY):
+        if self.model.wifi and entry.data.get(CONF_HOST) and entry.data.get(CONF_LOCAL_KEY):
             self._wifi = TuyaLink(
                 device_id=entry.data[CONF_DEVICE_ID],
                 host=entry.data[CONF_HOST],
@@ -119,8 +128,9 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
         self._ble = InkbirdBle(
             hass,
             entry,
-            on_live=self._ble_live,
-            on_settings=self._ble_settings,
+            self.model,
+            entry.data.get(CONF_BLE_ADDRESS),
+            on_frame=self._ble_frame,
             on_connected=self._ble_connected,
         )
 
@@ -211,18 +221,70 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
     async def async_write_settings(
         self, *, fan_on: bool | None = None, grill_target_f10: int | None = None
     ) -> None:
-        """Send the last settings frame back with the requested fields changed."""
-        base = self.data.settings_raw
+        """Change regulation (fan) and/or the pit target on the controller."""
+        family = self.model.family
+        if family == FAMILY_TUYA_FRAMES:
+            await self._write_tuya_frames(fan_on=fan_on, grill_target_f10=grill_target_f10)
+            return
+        pit_c = None if grill_target_f10 is None else (grill_target_f10 / 10 - 32) / 1.8
+        if family == FAMILY_FFF3:
+            if fan_on is not None:
+                await self._ble_write("fff1", frames.encode_027_fan(self._base("fff1"), fan_on))
+            if pit_c is not None:
+                await self._ble_write(
+                    "fff3", frames.encode_027_targets(self._base("fff3"), pit_target_c=pit_c)
+                )
+        elif family == FAMILY_ISC007:
+            if fan_on is not None:
+                await self._ble_write("fff1", frames.encode_007_fan(self._base("fff1"), fan_on))
+            if pit_c is not None:
+                await self._ble_write(
+                    "fff3", frames.encode_007_targets(self._base("fff3"), pit_target_c=pit_c)
+                )
+
+    async def async_write_device_alarm(self, index: int, celsius: float | None) -> None:
+        """Probe alarm stored in the controller itself (it beeps). index = meat probe 0-based."""
+        if self.model.family == FAMILY_FFF3:
+            frame = frames.encode_027_targets(self._base("fff3"), alarms_c={index: celsius})
+        elif self.model.family == FAMILY_ISC007:
+            frame = frames.encode_007_targets(self._base("fff3"), alarms_c={index: celsius})
+        else:
+            raise HomeAssistantError(f"The {self.model.name} has no probe alarms in the controller")
+        await self._ble_write("fff3", frame)
+
+    def _base(self, short: str) -> bytes:
+        base = self.data.ble_raw.get(short)
         if base is None:
             raise HomeAssistantError(
                 "No settings received from the controller yet, try again in a moment"
+            )
+        return base
+
+    async def _ble_write(self, short: str, frame: bytes) -> None:
+        if not self._ble.connected:
+            raise HomeAssistantError(f"The {self.model.name} is not connected via Bluetooth")
+        try:
+            await self._ble.async_write(short, frame)
+        except Exception as err:  # noqa: BLE001
+            raise HomeAssistantError(f"Bluetooth write failed: {err}") from err
+        self._ble_frame(short, frame)
+
+    async def _write_tuya_frames(
+        self, *, fan_on: bool | None = None, grill_target_f10: int | None = None
+    ) -> None:
+        """ISC-029BW / ISC-028-BW: send the last settings frame back with fields changed."""
+        base = self.data.settings_raw
+        if base is None:
+            raise HomeAssistantError(
+                "No settings received from the controller yet. Over Bluetooth only, "
+                "this model needs one Wi-Fi connection first, try again in a moment"
             )
         frame = encode_settings(base, fan_on=fan_on, grill_target_f10=grill_target_f10)
         if self._wifi and self._wifi.available:
             self._wifi.send_dps({DP_SETTINGS: base64.b64encode(frame).decode()})
         elif self._ble.connected:
             try:
-                await self._ble.async_write_settings(frame)
+                await self._ble.async_write("fff5", frame)
             except Exception as err:  # noqa: BLE001
                 raise HomeAssistantError(f"Bluetooth write failed: {err}") from err
         else:
@@ -264,16 +326,51 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
         self.async_set_updated_data(self.data)
 
     @callback
-    def _ble_live(self, frame: bytes) -> None:
-        live = decode_live_bytes(frame)
-        if live is None:
+    def _ble_frame(self, short: str, frame: bytes) -> None:
+        family = self.model.family
+        state = self.data
+        if family == FAMILY_TUYA_FRAMES:
+            if short == "fff2":
+                live = decode_live_bytes(frame)
+                if live is None:
+                    return
+                state.raw_ble_live = frame
+                self._apply_live(live)
+                self._analyze()
+            elif short == "fff5":
+                self._apply_settings(decode_settings_bytes(frame))
+            self.async_set_updated_data(state)
             return
-        self.data.raw_ble_live = frame
-        self._apply_live(live)
-        self._analyze()
-        self.async_set_updated_data(self.data)
 
-    @callback
-    def _ble_settings(self, frame: bytes) -> None:
-        self._apply_settings(decode_settings_bytes(frame))
-        self.async_set_updated_data(self.data)
+        temps = targets = None
+        if family == FAMILY_FFF3:
+            if short == "fff2":
+                temps = frames.decode_027_temps(frame)
+            elif short == "fff1" and (fan := frames.decode_027_fan(frame)) is not None:
+                state.ble_raw["fff1"] = frame[:20]
+                state.fan_on = fan
+            elif short == "fff3":
+                targets = frames.decode_027_targets(frame)
+                if targets:
+                    state.ble_raw["fff3"] = frame[:20]
+        elif family == FAMILY_ISC007:
+            if short == "fff6":
+                temps = frames.decode_007_temps(frame)
+            elif short == "fff1" and (fan := frames.decode_007_fan(frame)) is not None:
+                state.ble_raw["fff1"] = frame[:20]
+                state.fan_on = fan
+            elif short == "fff3":
+                targets = frames.decode_007_targets(frame)
+                if targets:
+                    state.ble_raw["fff3"] = frame[:20]
+        if temps is not None:
+            state.raw_ble_live = frame
+            probes = (temps.probes_f + [None] * PROBE_COUNT)[:PROBE_COUNT]
+            state.probes_f = probes
+            state.fan_pct = temps.fan_pct
+            self._analyze()
+        if targets is not None:
+            if targets.pit_target_c is not None:
+                state.grill_target_f = targets.pit_target_c * 1.8 + 32
+            state.device_alarms_c = (targets.alarms_c + [None] * MEAT_PROBES)[:MEAT_PROBES]
+        self.async_set_updated_data(state)

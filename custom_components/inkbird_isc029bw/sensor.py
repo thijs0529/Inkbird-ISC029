@@ -1,4 +1,4 @@
-"""Sensors for the Inkbird ISC-029BW."""
+"""Sensors for Inkbird smoker controllers."""
 
 from __future__ import annotations
 
@@ -35,11 +35,14 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     rt = entry.runtime_data
+    model = rt.coordinator.model
+    meat = min(model.meat_probes, MEAT_PROBES)
     entities: list[SensorEntity] = [ProbeSensor(rt, 0)]
-    entities += [ProbeSensor(rt, i) for i in range(1, MEAT_PROBES + 1)]
+    entities += [ProbeSensor(rt, i) for i in range(1, meat + 1)]
     entities += [PitTargetSensor(rt), FanSpeedSensor(rt), SourceSensor(rt), RawSensor(rt)]
-    entities += [ProbeBatterySensor(rt, i) for i in range(2)]
-    entities += [ProbeEtaSensor(rt, i) for i in range(MEAT_PROBES)]
+    # wireless probes 3 and 4 of the ISC-029BW (battery bytes 17/18)
+    entities += [ProbeBatterySensor(rt, n - 3) for n in model.wireless if n in (3, 4)]
+    entities += [ProbeEtaSensor(rt, i) for i in range(meat)]
     entities += [CookLogSensor(rt)]
     async_add_entities(entities)
 
@@ -146,7 +149,9 @@ class RawSensor(InkbirdEntity, SensorEntity):
             else:
                 attrs[f"dp_{dp}"] = value
         if d.raw_ble_live:
-            attrs["ble_fff2"] = d.raw_ble_live.hex(" ")
+            attrs["ble_live"] = d.raw_ble_live.hex(" ")
+        for short, raw in d.ble_raw.items():
+            attrs[f"ble_{short}"] = raw.hex(" ")
         if d.settings_raw:
             attrs["settings"] = d.settings_raw.hex(" ")
         return attrs

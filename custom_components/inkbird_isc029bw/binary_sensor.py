@@ -1,4 +1,4 @@
-"""Binary sensors for the Inkbird ISC-029BW."""
+"""Binary sensors for Inkbird smoker controllers."""
 
 from __future__ import annotations
 
@@ -25,10 +25,12 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     rt = entry.runtime_data
+    model = rt.coordinator.model
+    meat = min(model.meat_probes, MEAT_PROBES)
     async_add_entities(
         [OnlineSensor(rt), LidOpenSensor(rt)]
-        + [StallSensor(rt, i) for i in range(MEAT_PROBES)]
-        + [ProbeDockedSensor(rt, i) for i in range(2)]
+        + [StallSensor(rt, i) for i in range(meat)]
+        + [ProbeDockedSensor(rt, n - 3) for n in model.wireless if n in (3, 4)]
     )
 
 

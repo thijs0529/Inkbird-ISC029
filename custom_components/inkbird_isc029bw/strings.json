@@ -3,17 +3,8 @@
     "flow_title": "{name}",
     "step": {
       "bluetooth_confirm": {
-        "title": "Inkbird ISC-029BW found",
-        "description": "An Inkbird ISC-029BW was found over Bluetooth. Continue to choose how Home Assistant connects to it."
-      },
-      "user": {
-        "title": "Inkbird ISC-029BW",
-        "description": "How should Home Assistant connect to the controller? Bluetooth is used automatically whenever it is in range; Wi-Fi keeps it reachable everywhere on your network.",
-        "menu_options": {
-          "cloud": "Wi-Fi, find it automatically (Tuya account, recommended)",
-          "manual": "Wi-Fi, enter IP address, device ID and local key",
-          "bluetooth_only": "Bluetooth only"
-        }
+        "title": "Inkbird {model} found",
+        "description": "An Inkbird {model} was found over Bluetooth.\n\n{note}\n\nContinue to set it up."
       },
       "cloud": {
         "title": "Tuya IoT project",
@@ -48,23 +39,41 @@
           "live_activity_target": "Live Activity / Live Update on",
           "repeat_done_alert": "Repeat the 'probe done' alert until acknowledged (3× every 3 s, then 30 s pause)"
         }
+      },
+      "user": {
+        "title": "Inkbird smoker controller",
+        "description": "Choose your model. If the controller is in Bluetooth range, it is listed below and the model is already selected.",
+        "data": {
+          "model": "Model",
+          "ble_address": "Bluetooth device"
+        }
+      },
+      "connection": {
+        "title": "Connection",
+        "description": "How should Home Assistant connect to the controller? Bluetooth is used automatically whenever it is in range; Wi-Fi keeps it reachable everywhere on your network.",
+        "menu_options": {
+          "cloud": "Wi-Fi, find it automatically (Tuya account, recommended)",
+          "manual": "Wi-Fi, enter IP address, device ID and local key",
+          "bluetooth_only": "Bluetooth only (reading works; to change the pit target or regulation this model needs one Wi-Fi connection)"
+        }
       }
     },
     "error": {
       "cloud_auth": "The Tuya cloud refused these keys or the data center is wrong.",
-      "no_devices": "No ISC-029BW found in this Tuya project. Is your app account linked to the project?",
+      "no_devices": "No Inkbird smoker controller found in this Tuya project. Is your app account linked to the project?",
       "cannot_connect": "Cannot connect. Check the IP address and that the controller is powered on.",
       "invalid_auth": "Wrong local key or protocol version.",
       "unknown": "Unexpected error, see the log."
     },
     "abort": {
-      "already_configured": "This controller is already configured."
+      "already_configured": "This controller is already configured.",
+      "not_supported": "This Bluetooth device is not a supported Inkbird smoker controller."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Inkbird ISC-029BW",
+        "title": "Inkbird smoker controller",
         "menu_options": {
           "alerts": "Alert targets",
           "thresholds": "Alert thresholds",
@@ -168,6 +177,9 @@
       },
       "probe_target": {
         "name": "Probe {number} target"
+      },
+      "device_alarm": {
+        "name": "Probe {number} alarm on controller"
       }
     },
     "select": {

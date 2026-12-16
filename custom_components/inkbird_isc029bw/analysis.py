@@ -1,4 +1,4 @@
-"""Cook analysis for the Inkbird ISC-029BW: time to done, stall, lid open, cook log.
+"""Cook analysis for Inkbird smoker controllers: time to done, stall, lid open, cook log.
 
 Pure Python (no Home Assistant imports) so it can be tested on its own.
 All temperatures in °C, all times in seconds since the epoch.

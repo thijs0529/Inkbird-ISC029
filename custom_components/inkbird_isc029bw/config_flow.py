@@ -1,11 +1,15 @@
-"""Config flow for the Inkbird ISC-029BW.
+"""Config flow for Inkbird smoker controllers (ISC-007BW, ISC-027BW, ISC-028-BW, ISC-029BW).
 
 Setup paths:
-1. Bluetooth discovery: Home Assistant finds "ISC-029-BW" on its own.
-2. Tuya cloud login (recommended for Wi-Fi): finds the controller in your
-   account, fetches the local key and locates it on your LAN automatically.
-3. Manual: IP, device ID and local key.
-4. Bluetooth only: no Wi-Fi link at all.
+1. Bluetooth discovery: Home Assistant finds the controller on its own and the
+   model is recognised from its Bluetooth name.
+2. Add manually: pick the model (and, if found, the Bluetooth device).
+Models with Wi-Fi then offer:
+   a. Tuya cloud login: finds the controller, fetches the local key and
+      locates it on your LAN automatically.
+   b. Manual: IP, device ID and local key.
+   c. Bluetooth only.
+Bluetooth-only models go straight on.
 
 Every path ends with choosing where alerts are sent.
 """
@@ -17,7 +21,10 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
+from homeassistant.components.bluetooth import (
+    BluetoothServiceInfoBleak,
+    async_discovered_service_info,
+)
 from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlow,
@@ -43,6 +50,7 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     CONF_BLE_ADDRESS,
+    CONF_MODEL,
     CONF_DEVICE_ID,
     CONF_LOCAL_KEY,
     CONF_PROTOCOL_VERSION,
@@ -67,6 +75,7 @@ from .const import (
     PROTOCOL_VERSIONS,
     TUYA_REGIONS,
 )
+from .models import DEFAULT_MODEL, MODELS, get_model, model_from_ble_name, model_from_tuya_name
 from .presets import parse_presets
 from .tuya import CloudDevice, cloud_find_devices, lan_find_device, test_connection
 
@@ -150,7 +159,7 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}
         self._cloud_devices: list[CloudDevice] = []
-        self._title = "Inkbird ISC-029BW"
+        self._title = "Inkbird"
 
     @staticmethod
     @callback
@@ -161,22 +170,82 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_bluetooth(
         self, discovery_info: BluetoothServiceInfoBleak
     ) -> ConfigFlowResult:
+        model = model_from_ble_name(discovery_info.name)
+        if model is None:
+            return self.async_abort(reason="not_supported")
         await self.async_set_unique_id(discovery_info.address)
         self._abort_if_unique_id_configured()
         self._data[CONF_BLE_ADDRESS] = discovery_info.address
-        self.context["title_placeholders"] = {"name": discovery_info.name}
+        self._data[CONF_MODEL] = model.key
+        self._title = f"Inkbird {model.name}"
+        self.context["title_placeholders"] = {"name": f"{model.name} ({discovery_info.name})"}
         return await self.async_step_bluetooth_confirm()
 
     async def async_step_bluetooth_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        model = get_model(self._data.get(CONF_MODEL))
         if user_input is None:
-            return self.async_show_form(step_id="bluetooth_confirm")
-        return await self.async_step_user()
+            return self.async_show_form(
+                step_id="bluetooth_confirm",
+                description_placeholders={"model": model.name, "note": model.note},
+            )
+        return await self.async_step_connection()
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Add manually: choose the model and, if seen, its Bluetooth device."""
+        seen = self._seen_controllers()
+        if user_input is not None:
+            model = get_model(user_input[CONF_MODEL])
+            self._data[CONF_MODEL] = model.key
+            self._title = f"Inkbird {model.name}"
+            address = user_input.get(CONF_BLE_ADDRESS)
+            if address and address != "auto":
+                self._data[CONF_BLE_ADDRESS] = address
+            return await self.async_step_connection()
+        default_model = next(iter(seen.values()))[1] if seen else DEFAULT_MODEL
+        models = [
+            SelectOptionDict(
+                value=m.key,
+                label=f"{m.name}{' (experimental)' if m.experimental else ''} – {m.note}",
+            )
+            for m in MODELS.values()
+        ]
+        devices = [SelectOptionDict(value="auto", label="Find it by its Bluetooth name")] + [
+            SelectOptionDict(value=addr, label=f"{name} ({addr})")
+            for addr, (name, _key) in seen.items()
+        ]
+        return self.async_show_form(
+            step_id="user",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_MODEL, default=default_model): SelectSelector(
+                        SelectSelectorConfig(options=models, mode=SelectSelectorMode.LIST)
+                    ),
+                    vol.Optional(CONF_BLE_ADDRESS, default=devices[1]["value"] if len(devices) > 1 else "auto"): SelectSelector(
+                        SelectSelectorConfig(options=devices, mode=SelectSelectorMode.DROPDOWN)
+                    ),
+                }
+            ),
+        )
+
+    def _seen_controllers(self) -> dict[str, tuple[str, str]]:
+        """Inkbird controllers currently seen over Bluetooth: address -> (name, model key)."""
+        out: dict[str, tuple[str, str]] = {}
+        for info in async_discovered_service_info(self.hass, connectable=True):
+            model = model_from_ble_name(info.name)
+            if model is not None:
+                out[info.address] = (info.name or model.name, model.key)
+        return out
+
+    async def async_step_connection(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Models with Wi-Fi: cloud, manual or Bluetooth only. Others: Bluetooth only."""
+        if not get_model(self._data.get(CONF_MODEL)).wifi:
+            return await self.async_step_bluetooth_only()
         return self.async_show_menu(
-            step_id="user", menu_options=["cloud", "manual", "bluetooth_only"]
+            step_id="connection", menu_options=["cloud", "manual", "bluetooth_only"]
         )
 
     # --- Tuya cloud ---------------------------------------------------------
@@ -247,6 +316,8 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _use_cloud_device(self, dev: CloudDevice) -> ConfigFlowResult:
         self._data[CONF_DEVICE_ID] = dev.device_id
         self._data[CONF_LOCAL_KEY] = dev.local_key
+        if CONF_MODEL not in self._data and (model := model_from_tuya_name(dev.name, dev.product_name)):
+            self._data[CONF_MODEL] = model.key
         self._title = dev.name
         found = await self.hass.async_add_executor_job(lan_find_device, dev.device_id)
         if found is None:
@@ -300,7 +371,9 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if self.unique_id is None:
-            await self.async_set_unique_id(self._data.get(CONF_BLE_ADDRESS) or "ble_isc029bw")
+            await self.async_set_unique_id(
+                self._data.get(CONF_BLE_ADDRESS) or f"ble_{self._data.get(CONF_MODEL, DEFAULT_MODEL)}"
+            )
             self._abort_if_unique_id_configured()
         return await self.async_step_alerts()
 
@@ -321,6 +394,7 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
                 OPT_PIT_DEVIATION_MINUTES: DEFAULT_PIT_DEVIATION_MINUTES,
                 OPT_OFFLINE_MINUTES: DEFAULT_OFFLINE_MINUTES,
             }
+            self._data.setdefault(CONF_MODEL, DEFAULT_MODEL)
             return self.async_create_entry(title=self._title, data=self._data, options=options)
         return self.async_show_form(step_id="alerts", data_schema=_alerts_schema(self.hass, {}))
 

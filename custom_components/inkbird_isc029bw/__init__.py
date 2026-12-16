@@ -1,4 +1,4 @@
-"""Inkbird ISC-029BW smoker controller (Bluetooth + local Wi-Fi)."""
+"""Inkbird smoker controllers (ISC-007BW, ISC-027BW, ISC-028-BW, ISC-029BW)."""
 
 from __future__ import annotations
 

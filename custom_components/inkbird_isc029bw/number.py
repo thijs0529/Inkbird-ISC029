@@ -24,8 +24,12 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     rt = entry.runtime_data
+    model = rt.coordinator.model
+    meat = min(model.meat_probes, MEAT_PROBES)
     entities: list[NumberEntity] = [PitTargetNumber(rt)]
-    entities += [ProbeTargetNumber(rt, i) for i in range(MEAT_PROBES)]
+    entities += [ProbeTargetNumber(rt, i) for i in range(meat)]
+    if model.device_alarms:
+        entities += [DeviceAlarmNumber(rt, i) for i in range(meat)]
     async_add_entities(entities)
 
 
@@ -88,3 +92,33 @@ class ProbeTargetNumber(InkbirdEntity, RestoreNumber):
         self.async_write_ha_state()
         # let the alert manager re-evaluate right away
         self.coordinator.async_update_listeners()
+
+
+class DeviceAlarmNumber(InkbirdEntity, NumberEntity):
+    """Probe alarm stored in the controller itself, so it beeps without Home Assistant.
+
+    Only on models that keep probe alarms in the controller (ISC-027BW, ISC-007BW).
+    Set 0 to switch the alarm off.
+    """
+
+    _attr_translation_key = "device_alarm"
+    _attr_device_class = NumberDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_native_min_value = 0
+    _attr_native_max_value = 300
+    _attr_native_step = 1
+    _attr_mode = NumberMode.BOX
+    _attr_icon = "mdi:bell-ring-outline"
+
+    def __init__(self, rt: InkbirdRuntime, index: int) -> None:
+        super().__init__(rt, f"probe_{index + 1}_device_alarm")
+        self._index = index
+        self._attr_translation_placeholders = {"number": str(index + 1)}
+
+    @property
+    def native_value(self) -> float | None:
+        value = self.coordinator.data.device_alarms_c[self._index]
+        return 0 if value is None else round(value)
+
+    async def async_set_native_value(self, value: float) -> None:
+        await self.coordinator.async_write_device_alarm(self._index, None if value <= 0 else value)

@@ -56,8 +56,14 @@ class PresetSelect(InkbirdEntity, SelectEntity, RestoreEntity):
         preset = next((p for p in self.runtime.presets if p.name == option), None)
         if preset is None:
             return
-        for i in range(MEAT_PROBES):
+        meat = min(self.coordinator.model.meat_probes, MEAT_PROBES)
+        for i in range(meat):
             self.runtime.probe_targets[i] = preset.core
         # probe target number entities read from runtime; refresh them
         self.coordinator.async_update_listeners()
         await self.coordinator.async_write_settings(grill_target_f10=c_to_f10(preset.pit))
+        # models with probe alarms in the controller also get the core target there,
+        # so the controller beeps by itself
+        if self.coordinator.model.device_alarms:
+            for i in range(meat):
+                await self.coordinator.async_write_device_alarm(i, preset.core)

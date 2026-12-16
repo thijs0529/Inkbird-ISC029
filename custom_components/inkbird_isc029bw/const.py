@@ -1,16 +1,16 @@
-"""Constants for the Inkbird ISC-029BW integration."""
+"""Constants for the Inkbird smoker controller integration."""
 
 from __future__ import annotations
 
 DOMAIN = "inkbird_isc029bw"
 MANUFACTURER = "Inkbird"
-MODEL = "ISC-029BW"
 
 # --- config entry data ------------------------------------------------------
 CONF_DEVICE_ID = "device_id"
 CONF_LOCAL_KEY = "local_key"
 CONF_PROTOCOL_VERSION = "protocol_version"
 CONF_BLE_ADDRESS = "ble_address"
+CONF_MODEL = "model"
 CONF_TUYA_REGION = "tuya_region"
 CONF_TUYA_ACCESS_ID = "tuya_access_id"
 CONF_TUYA_ACCESS_SECRET = "tuya_access_secret"
@@ -68,9 +68,6 @@ REFRESH_INTERVAL = 60
 RECONNECT_DELAY = 15
 
 # --- Bluetooth --------------------------------------------------------------
-BLE_LOCAL_NAME = "ISC-029-BW"
-BLE_CHAR_LIVE = "0000fff2-0000-1000-8000-00805f9b34fb"
-BLE_CHAR_SETTINGS = "0000fff5-0000-1000-8000-00805f9b34fb"
 BLE_RETRY_INTERVAL = 30
 
 SOURCE_BLUETOOTH = "bluetooth"

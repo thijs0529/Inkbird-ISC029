@@ -46,11 +46,11 @@ def cloud_find_devices(region: str, access_id: str, access_secret: str) -> list[
     found = []
     for dev in devices:
         text = f"{dev.get('name', '')} {dev.get('product_name', '')}".lower()
-        if dev.get("category") == "mzj" or "isc-029" in text or "isc029" in text:
+        if dev.get("category") == "mzj" or "isc" in text or "inkbird" in text:
             found.append(
                 CloudDevice(
                     device_id=dev["id"],
-                    name=dev.get("name") or "Inkbird ISC-029BW",
+                    name=dev.get("name") or "Inkbird",
                     local_key=dev.get("key", ""),
                     product_name=dev.get("product_name", ""),
                 )

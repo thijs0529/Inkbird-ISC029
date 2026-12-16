@@ -1,4 +1,4 @@
-"""Base entity for the Inkbird ISC-029BW."""
+"""Base entity for Inkbird smoker controllers."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import DOMAIN, MANUFACTURER, MODEL
+from .const import DOMAIN, MANUFACTURER
 from .coordinator import InkbirdCoordinator
 
 if TYPE_CHECKING:
@@ -24,8 +24,8 @@ class InkbirdEntity(CoordinatorEntity[InkbirdCoordinator]):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, runtime.coordinator.device_id)},
             manufacturer=MANUFACTURER,
-            model=MODEL,
-            name="Inkbird ISC-029BW",
+            model=runtime.coordinator.model.name,
+            name=f"Inkbird {runtime.coordinator.model.name}",
         )
 
     @property

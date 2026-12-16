@@ -1,13 +1,35 @@
 {
   "domain": "inkbird_isc029bw",
-  "name": "Inkbird ISC-029BW",
+  "name": "Inkbird Smoker Controller (ISC-007BW, ISC-027BW, ISC-028-BW, ISC-029BW)",
   "bluetooth": [
     {
-      "local_name": "ISC-029-BW",
+      "local_name": "ISC-029*",
+      "connectable": true
+    },
+    {
+      "local_name": "ISC-028*",
+      "connectable": true
+    },
+    {
+      "local_name": "ISC-027*",
+      "connectable": true
+    },
+    {
+      "local_name": "S27*",
+      "connectable": true
+    },
+    {
+      "local_name": "ISC-007*",
+      "connectable": true
+    },
+    {
+      "local_name": "ISC007*",
       "connectable": true
     }
   ],
-  "codeowners": ["@thijs0529"],
+  "codeowners": [
+    "@thijs0529"
+  ],
   "config_flow": true,
   "dependencies": [
     "bluetooth_adapters"
@@ -22,5 +44,5 @@
   "requirements": [
     "tinytuya>=1.13.0"
   ],
-  "version": "1.2.0"
+  "version": "2.0.0"
 }
