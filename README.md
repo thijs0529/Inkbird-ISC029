@@ -325,9 +325,13 @@ Pulled pork: 110 / 95
 
 ### 📊 Example dashboard
 
-[`examples/dashboard.yaml`](examples/dashboard.yaml) — a ready-made sections dashboard with
-standard cards only (no extra frontend installs): pit gauge, pit target, regulation, fan,
-preset, one block per probe with target and *done at*, cook summary and an 8-hour graph.
+[`examples/dashboard.yaml`](examples/dashboard.yaml) · 🇳🇱 [`examples/dashboard_nl.yaml`](examples/dashboard_nl.yaml)
+— standard cards only, nothing extra to install:
+
+- 🔥 **Grill** — gauge, automatic regulation, fan, pit target, preset, one graph of pit + probes
+- 🥩 **Meat** — per probe its temperature and target slider, *done at* with °C/h, stall
+- 🔋 Wireless probe battery (ISC-029BW) · ℹ️ status · 📒 cook log with the last 10 cooks
+
 Probes that are not plugged in are hidden automatically.
 
 1. **Settings → Dashboards → Add dashboard → New dashboard from scratch**, open it

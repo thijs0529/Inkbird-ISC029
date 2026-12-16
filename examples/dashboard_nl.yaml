@@ -1,0 +1,521 @@
+# Inkbird Smoker Controller — voorbeelddashboard (Nederlands) · English: dashboard.yaml
+# Alleen standaardkaarten: niets extra te installeren.
+#
+# 1. Instellingen → Dashboards → Dashboard toevoegen → "Nieuw dashboard vanaf nul", open het
+# 2. ✏️ → ⋮ → Ruwe configuratie-editor, plak dit bestand, opslaan
+# 3. Vervang overal "inkbird_isc_029bw" door het begin van JOUW entity-ID's
+#    ("sensor.buiten_inkbird_isc_029bw_pit" → "buiten_inkbird_isc_029bw")
+#
+# Probes die niet zijn ingeplugd worden verborgen. Minder probes (ISC-007BW: 2, ISC-027BW: 3)?
+# Verwijder de probekaarten die je niet nodig hebt. Batterijkaarten verschijnen alleen bij de ISC-029BW.
+# ISC-007BW via Wi-Fi: vervang "Automatisch bijregelen" door select.<prefix>_fan_mode.
+views:
+- title: BBQ
+  path: bbq
+  icon: mdi:grill
+  type: sections
+  max_columns: 3
+  badges:
+  - type: entity
+    entity: sensor.inkbird_isc_029bw_connection
+    show_name: false
+    show_icon: true
+  - type: entity
+    entity: switch.inkbird_isc_029bw_alerts
+    name: Meldingen
+    show_name: true
+    tap_action:
+      action: toggle
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Grill
+      icon: mdi:grill
+    - type: gauge
+      entity: sensor.inkbird_isc_029bw_pit
+      name: Grilltemperatuur
+      min: 0
+      max: 350
+      needle: true
+      segments:
+      - from: 0
+        color: '#4a90d9'
+      - from: 90
+        color: '#43a047'
+      - from: 140
+        color: '#fb8c00'
+      - from: 220
+        color: '#e53935'
+      grid_options:
+        columns: full
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_pit
+        state_not: unknown
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_pit
+        state_not: unavailable
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_pit
+      name: Grillprobe niet aangesloten
+      icon: mdi:thermometer-off
+      color: grey
+      hide_state: true
+      grid_options:
+        columns: full
+      visibility:
+      - condition: or
+        conditions:
+        - condition: state
+          entity: sensor.inkbird_isc_029bw_pit
+          state: unknown
+        - condition: state
+          entity: sensor.inkbird_isc_029bw_pit
+          state: unavailable
+    - type: tile
+      entity: binary_sensor.inkbird_isc_029bw_lid_open
+      name: Deksel open – grillalarm even uit
+      color: orange
+      hide_state: true
+      grid_options:
+        columns: full
+      visibility:
+      - condition: state
+        entity: binary_sensor.inkbird_isc_029bw_lid_open
+        state: 'on'
+    - type: tile
+      entity: switch.inkbird_isc_029bw_automatic_regulation
+      name: Automatisch bijregelen
+      color: green
+      tap_action:
+        action: toggle
+      icon_tap_action:
+        action: toggle
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_fan_output
+      name: Ventilator
+      color: cyan
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: number.inkbird_isc_029bw_set_pit_target
+      name: Doel grill
+      color: deep-orange
+      features:
+      - type: numeric-input
+        style: buttons
+      grid_options:
+        columns: full
+    - type: tile
+      entity: select.inkbird_isc_029bw_preset
+      name: Preset
+      color: deep-orange
+      hide_state: true
+      features:
+      - type: select-options
+      grid_options:
+        columns: full
+    - type: history-graph
+      title: Temperaturen – laatste 12 uur
+      hours_to_show: 12
+      grid_options:
+        columns: full
+        rows: 6
+      entities:
+      - entity: sensor.inkbird_isc_029bw_pit
+        name: Grill
+      - entity: sensor.inkbird_isc_029bw_pit_target
+        name: Doel
+      - entity: sensor.inkbird_isc_029bw_probe_1
+        name: Probe 1
+      - entity: sensor.inkbird_isc_029bw_probe_2
+        name: Probe 2
+      - entity: sensor.inkbird_isc_029bw_probe_3
+        name: Probe 3
+      - entity: sensor.inkbird_isc_029bw_probe_4
+        name: Probe 4
+  - type: grid
+    cards:
+    - type: heading
+      heading: Vlees
+      icon: mdi:food-steak
+    - type: markdown
+      content: _Steek een probe in, dan verschijnt hij hier. Zet het doel op de gewenste kerntemperatuur._
+      grid_options:
+        columns: full
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_1
+        state: unknown
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_2
+        state: unknown
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_3
+        state: unknown
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_4
+        state: unknown
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_probe_1
+      name: Probe 1
+      icon: mdi:thermometer-probe
+      color: red
+      vertical: true
+      grid_options:
+        columns: 6
+        rows: 2
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_1
+        state_not: unknown
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_1
+        state_not: unavailable
+    - type: tile
+      entity: number.inkbird_isc_029bw_probe_1_target
+      name: Doel 1
+      color: red
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_1
+        state_not: unknown
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_1
+        state_not: unavailable
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_probe_2
+      name: Probe 2
+      icon: mdi:thermometer-probe
+      color: purple
+      vertical: true
+      grid_options:
+        columns: 6
+        rows: 2
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_2
+        state_not: unknown
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_2
+        state_not: unavailable
+    - type: tile
+      entity: number.inkbird_isc_029bw_probe_2_target
+      name: Doel 2
+      color: purple
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_2
+        state_not: unknown
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_2
+        state_not: unavailable
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_probe_3
+      name: Probe 3
+      icon: mdi:thermometer-probe
+      color: teal
+      vertical: true
+      grid_options:
+        columns: 6
+        rows: 2
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_3
+        state_not: unknown
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_3
+        state_not: unavailable
+    - type: tile
+      entity: number.inkbird_isc_029bw_probe_3_target
+      name: Doel 3
+      color: teal
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_3
+        state_not: unknown
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_3
+        state_not: unavailable
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_probe_4
+      name: Probe 4
+      icon: mdi:thermometer-probe
+      color: indigo
+      vertical: true
+      grid_options:
+        columns: 6
+        rows: 2
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_4
+        state_not: unknown
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_4
+        state_not: unavailable
+    - type: tile
+      entity: number.inkbird_isc_029bw_probe_4_target
+      name: Doel 4
+      color: indigo
+      features:
+      - type: numeric-input
+        style: slider
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_4
+        state_not: unknown
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_4
+        state_not: unavailable
+    - type: heading
+      heading: Verwachting
+      icon: mdi:timer-sand
+      heading_style: subtitle
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_probe_1_done_at
+      name: P1 klaar om
+      color: green
+      state_content:
+      - state
+      - rise_per_hour
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_1_done_at
+        state_not: unknown
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_1_done_at
+        state_not: unavailable
+    - type: tile
+      entity: binary_sensor.inkbird_isc_029bw_probe_1_stall
+      name: P1 in de stall
+      color: amber
+      hide_state: true
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: state
+        entity: binary_sensor.inkbird_isc_029bw_probe_1_stall
+        state: 'on'
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_probe_2_done_at
+      name: P2 klaar om
+      color: green
+      state_content:
+      - state
+      - rise_per_hour
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_2_done_at
+        state_not: unknown
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_2_done_at
+        state_not: unavailable
+    - type: tile
+      entity: binary_sensor.inkbird_isc_029bw_probe_2_stall
+      name: P2 in de stall
+      color: amber
+      hide_state: true
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: state
+        entity: binary_sensor.inkbird_isc_029bw_probe_2_stall
+        state: 'on'
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_probe_3_done_at
+      name: P3 klaar om
+      color: green
+      state_content:
+      - state
+      - rise_per_hour
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_3_done_at
+        state_not: unknown
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_3_done_at
+        state_not: unavailable
+    - type: tile
+      entity: binary_sensor.inkbird_isc_029bw_probe_3_stall
+      name: P3 in de stall
+      color: amber
+      hide_state: true
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: state
+        entity: binary_sensor.inkbird_isc_029bw_probe_3_stall
+        state: 'on'
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_probe_4_done_at
+      name: P4 klaar om
+      color: green
+      state_content:
+      - state
+      - rise_per_hour
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_4_done_at
+        state_not: unknown
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_4_done_at
+        state_not: unavailable
+    - type: tile
+      entity: binary_sensor.inkbird_isc_029bw_probe_4_stall
+      name: P4 in de stall
+      color: amber
+      hide_state: true
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: state
+        entity: binary_sensor.inkbird_isc_029bw_probe_4_stall
+        state: 'on'
+    - type: markdown
+      grid_options:
+        columns: full
+      content: '{% if [''sensor.inkbird_isc_029bw_probe_1_done_at'', ''sensor.inkbird_isc_029bw_probe_2_done_at'',
+        ''sensor.inkbird_isc_029bw_probe_3_done_at'', ''sensor.inkbird_isc_029bw_probe_4_done_at''] | map(''states'')
+        | reject(''in'', [''unknown'',''unavailable'']) | list | count == 0 %}<sub>Een verwachte klaartijd verschijnt
+        zo''n 10 minuten nadat een probe in het vlees zit en stijgt.</sub>{% endif %}'
+    - type: heading
+      heading: Batterij draadloze probes
+      icon: mdi:battery-bluetooth
+      heading_style: subtitle
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_3_battery
+        state_not: unavailable
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_probe_3_battery
+      name: Probe 3
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_3_battery
+        state_not: unavailable
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_probe_4_battery
+      name: Probe 4
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_4_battery
+        state_not: unavailable
+    - type: tile
+      entity: binary_sensor.inkbird_isc_029bw_probe_3_in_charger
+      name: Probe 3 in lader
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_3_battery
+        state_not: unavailable
+    - type: tile
+      entity: binary_sensor.inkbird_isc_029bw_probe_4_in_charger
+      name: Probe 4 in lader
+      grid_options:
+        columns: 6
+      visibility:
+      - condition: state
+        entity: sensor.inkbird_isc_029bw_probe_4_battery
+        state_not: unavailable
+  - type: grid
+    cards:
+    - type: heading
+      heading: Status
+      icon: mdi:information-outline
+    - type: tile
+      entity: switch.inkbird_isc_029bw_alerts
+      name: Meldingen (aan/uit)
+      color: green
+      tap_action:
+        action: toggle
+      icon_tap_action:
+        action: toggle
+      grid_options:
+        columns: full
+    - type: tile
+      entity: button.inkbird_isc_029bw_stop_alarm
+      name: Alarm stoppen
+      color: red
+      hide_state: true
+      grid_options:
+        columns: full
+    - type: tile
+      entity: sensor.inkbird_isc_029bw_connection
+      name: Verbinding
+      color: blue
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: binary_sensor.inkbird_isc_029bw_online
+      name: Online
+      color: green
+      grid_options:
+        columns: 6
+  - type: grid
+    cards:
+    - type: heading
+      heading: Kookverslag
+      icon: mdi:notebook-outline
+    - type: markdown
+      content: '{% set h = state_attr(''sensor.inkbird_isc_029bw_cook_log'',''current'') %}{% set log = state_attr(''sensor.inkbird_isc_029bw_cook_log'',''history'')
+        or [] %}
+
+        {% macro duur(m) %}{{ (m|int)//60 }} u {{ ''%02d'' % ((m|int)%60) }}{% endmacro %}
+
+        {% if h %}### 🔥 Nu bezig
+
+        Sinds **{{ as_timestamp(h.start)|timestamp_custom(''%H:%M'') }}** · {{ duur(h.duration_min) }}{% if h.preset
+        %} · {{ h.preset }}{% endif %}{% if h.pit_avg %} · grill gem. {{ h.pit_avg|round(0)|int }} °C{% endif %}{%
+        for k, m in (h.stall_min or {}).items() %}{% if m %} · P{{ k }} stall {{ m }} min{% endif %}{% endfor %}{%
+        if h.lid_opened %} · deksel {{ h.lid_opened }}× open{% endif %}
+
+        {% endif %}
+
+        {% if log %}### Vorige cooks
+
+        | Datum | Duur | Preset | Kern max | Stall |
+
+        |---|---|---|---|---|
+
+        {% for c in log[:10] %}| {{ as_timestamp(c.start)|timestamp_custom(''%d-%m %H:%M'') }} | {{ duur(c.duration_min)
+        }} | {{ c.preset or ''–'' }} | {% for k, p in c.probes.items() %}P{{k}} {{ p.max|round(0)|int }}°{{ '' ''
+        if not loop.last }}{% endfor %} | {% for k, p in c.probes.items() %}{% if p.stall_min %}P{{k}} {{ p.stall_min
+        }}m {% endif %}{% endfor %} |
+
+        {% endfor %}{% elif not h %}Nog geen cooks. Een cook start zodra een probe in het vlees zit (draadloze probes:
+        uit de lader) en wordt opgeslagen 10 minuten nadat de laatste probe eruit is.{% endif %}'
+      grid_options:
+        columns: full
