@@ -433,6 +433,7 @@ def test_live_activity_updates_are_silent():
     data = types.SimpleNamespace(probe_c=lambda i: temps.get(i, 110.0 if i == 0 else None))
     m.runtime = types.SimpleNamespace(
         alerts_enabled=True,
+        preset=None,
         probe_targets=[90.0, None, None, None],
         coordinator=types.SimpleNamespace(data=data),
     )
@@ -447,3 +448,12 @@ def test_live_activity_updates_are_silent():
         asyncio.run(t)
     first, second = calls[0][2]["data"], calls[1][2]["data"]
     assert "silent" not in first and second["silent"] is True and second["alert_once"]
+    assert calls[0][2]["title"] == "BBQ"
+    # choosing a preset: the title can't change on iOS, so end + start a new activity
+    m.runtime.preset = "Brisket"
+    tasks.clear()
+    m._live_update()
+    for t in tasks:
+        asyncio.run(t)
+    assert calls[2][2]["message"] == "clear_notification"
+    assert calls[3][2]["title"] == "Brisket" and "silent" not in calls[3][2]["data"]

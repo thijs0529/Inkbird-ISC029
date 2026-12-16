@@ -3,6 +3,10 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.11.0
+- 🏷️ **Live Activity shows the preset** as its title (e.g. *Brisket*) instead of *BBQ* when one is
+  chosen. iOS can't rename a running activity, so choosing a preset starts a fresh one.
+
 ## 3.10.3
 - 🤫 **Live Activity updates are silent**: only the start may alert — no more buzzing and lighting
   up the screen on every degree. Updates at most once a minute. Alerts still come through as usual.

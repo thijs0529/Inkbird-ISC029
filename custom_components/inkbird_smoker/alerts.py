@@ -93,6 +93,7 @@ class AlertManager:
         self._offline_since: float | None = None
         self._offline_alerted = False
         self._live_text: str | None = None
+        self._live_title: str | None = None
         self._live_sent_at = 0.0
         self._live_active = False
 
@@ -449,6 +450,12 @@ class AlertManager:
                 line += f" · {self._t('pit')}: {round(pit)}°"
             lines.append(line)
         text = "\n".join(lines)
+        # title: the chosen preset, else "BBQ". iOS can't change a Live Activity's title, so a
+        # new preset ends the activity and starts a fresh one (that start may alert once).
+        title = self.runtime.preset or "BBQ"
+        restart = self._live_active and title != self._live_title
+        if restart:
+            self._live_text, self._live_active, self._live_sent_at = None, False, float("-inf")
         now = time.monotonic()
         if text == self._live_text or now - self._live_sent_at < LIVE_MIN_INTERVAL:
             return
@@ -460,30 +467,39 @@ class AlertManager:
         # lighting up the screen; Android: alert_once). Alerts themselves still come through.
         first = not self._live_active
         self._live_text, self._live_sent_at, self._live_active = text, now, True
+        self._live_title = title
         extra = {} if first else {"silent": True}
-        self.hass.async_create_task(
-            self.hass.services.async_call(
-                "notify",
-                target.split(".", 1)[1],
-                {
-                    "title": "BBQ",
-                    "message": text,
-                    "data": {
-                        "tag": LIVE_TAG,
-                        "live_update": True,
-                        "progress": min(lead[1], lead[2]),
-                        "progress_max": lead[2],
-                        "critical_text": f"{lead[1]}°",
-                        "notification_icon": "mdi:grill",
-                        "notification_icon_color": color,
-                        "progress_bar_color": color,
-                        "color": color,
-                        "alert_once": True,
-                        **extra,
-                    },
+        service = target.split(".", 1)[1]
+        start = self.hass.services.async_call(
+            "notify",
+            service,
+            {
+                "title": title,
+                "message": text,
+                "data": {
+                    "tag": LIVE_TAG,
+                    "live_update": True,
+                    "progress": min(lead[1], lead[2]),
+                    "progress_max": lead[2],
+                    "critical_text": f"{lead[1]}°",
+                    "notification_icon": "mdi:grill",
+                    "notification_icon_color": color,
+                    "progress_bar_color": color,
+                    "color": color,
+                    "alert_once": True,
+                    **extra,
                 },
-            )
+            },
         )
+
+        async def _send() -> None:
+            if restart:  # end the old activity first, then start the new one
+                await self.hass.services.async_call(
+                    "notify", service, {"message": "clear_notification", "data": {"tag": LIVE_TAG}}
+                )
+            await start
+
+        self.hass.async_create_task(_send())
 
     async def _live_clear(self) -> None:
         target = self._live_target()
