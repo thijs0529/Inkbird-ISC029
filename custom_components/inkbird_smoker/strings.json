@@ -232,6 +232,9 @@
       },
       "anti_overshoot": {
         "name": "Anti-overshoot (experimental)"
+      },
+      "pit_monitoring": {
+        "name": "Pit monitoring"
       }
     },
     "number": {
@@ -246,6 +249,9 @@
       },
       "fixed_fan_speed": {
         "name": "Fixed fan speed (no regulation)"
+      },
+      "pit_margin": {
+        "name": "Pit margin"
       }
     },
     "select": {
@@ -264,6 +270,11 @@
     "button": {
       "stop_alarm": {
         "name": "Stop alarm"
+      }
+    },
+    "todo": {
+      "presets": {
+        "name": "Presets"
       }
     }
   },
@@ -285,6 +296,12 @@
     },
     "no_settings_wifi": {
       "message": "The controller is connected over Wi-Fi but has not sent its settings yet. Change the pit target once on the controller or in the Inkbird / Smart Life app, then try again."
+    },
+    "invalid_preset": {
+      "message": "Write a preset as \"Name: pit / core\" in °C, e.g. \"Brisket: 120 / 95\"."
+    },
+    "last_preset": {
+      "message": "Keep at least one preset switched on."
     }
   }
 }

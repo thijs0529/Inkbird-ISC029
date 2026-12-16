@@ -316,6 +316,8 @@ Pulled pork: 110 / 95
 | Lid open | Binary sensor | all |
 | Cook log | Sensor | all |
 | Preset | Select | all |
+| Presets | To-do list | all — add, edit, switch off and reorder presets from the dashboard |
+| Pit monitoring · Pit margin | Switch · Number | all — alert when the pit drifts more than the margin from its target |
 | Alerts · Stop alarm | Switch · Button | all |
 | Probe N alarm on controller | Number | 027 · 007 |
 | Fixed fan speed (no regulation) | Number | 007 over Wi-Fi — sets *Fan mode* to fixed (🧪 untested) |
@@ -328,9 +330,9 @@ Pulled pork: 110 / 95
 [`examples/dashboard.yaml`](examples/dashboard.yaml) · 🇳🇱 [`examples/dashboard_nl.yaml`](examples/dashboard_nl.yaml)
 — standard cards only, nothing extra to install:
 
-- 🔥 **Grill** — gauge, automatic regulation, fan, pit target, preset, one graph of pit + probes
+- 🔥 **Grill** — gauge, automatic regulation, fan, pit target, pit monitoring + margin, preset, one graph of pit + probes
 - 🥩 **Meat** — per probe its temperature and target slider, *done at* with °C/h, stall
-- 🔋 Wireless probe battery (ISC-029BW) · ℹ️ status · 📒 cook log with the last 10 cooks
+- 🔋 Wireless probe battery (ISC-029BW) · ℹ️ status · 📒 cook log with the last 10 cooks · 📝 manage presets
 
 Probes that are not plugged in are hidden automatically.
 

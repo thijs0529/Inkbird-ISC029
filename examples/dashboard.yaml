@@ -110,6 +110,22 @@ views:
       grid_options:
         columns: full
     - type: tile
+      entity: switch.inkbird_isc_029bw_pit_monitoring
+      name: Pit monitoring
+      color: orange
+      tap_action:
+        action: toggle
+      icon_tap_action:
+        action: toggle
+      grid_options:
+        columns: 6
+    - type: tile
+      entity: number.inkbird_isc_029bw_pit_margin
+      name: Pit margin
+      color: amber
+      grid_options:
+        columns: 6
+    - type: tile
       entity: select.inkbird_isc_029bw_preset
       name: Preset
       color: deep-orange
@@ -517,5 +533,32 @@ views:
 
         {% endfor %}{% elif not h %}No cooks yet. A cook starts as soon as a probe is in the meat (wireless probes:
         out of the charger) and is saved 10 minutes after the last probe is out.{% endif %}'
+      grid_options:
+        columns: full
+  - type: grid
+    column_span: 3
+    cards:
+    - type: heading
+      heading: Manage presets
+      icon: mdi:playlist-edit
+    - type: markdown
+      content: 'One preset per line as **Name: pit / core** in °C, e.g. `Brisket: 120 / 95`.
+
+
+        • **Add:** type a new line and press Enter
+
+        • **Edit:** tap a line
+
+        • **Delete:** tap a line → delete
+
+        • **Switch off for now:** tick it off
+
+
+        Changes show up in the preset list right away.'
+      grid_options:
+        columns: full
+    - type: todo-list
+      entity: todo.inkbird_isc_029bw_presets
+      hide_completed: false
       grid_options:
         columns: full

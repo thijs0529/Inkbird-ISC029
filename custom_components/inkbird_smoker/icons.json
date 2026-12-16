@@ -72,6 +72,9 @@
       },
       "fixed_fan_speed": {
         "default": "mdi:fan-chevron-up"
+      },
+      "pit_margin": {
+        "default": "mdi:arrow-expand-vertical"
       }
     },
     "switch": {
@@ -89,6 +92,12 @@
       },
       "anti_overshoot": {
         "default": "mdi:chart-bell-curve-cumulative"
+      },
+      "pit_monitoring": {
+        "default": "mdi:shield-check",
+        "state": {
+          "off": "mdi:shield-off-outline"
+        }
       }
     },
     "select": {
@@ -107,6 +116,11 @@
     "button": {
       "stop_alarm": {
         "default": "mdi:alarm-off"
+      }
+    },
+    "todo": {
+      "presets": {
+        "default": "mdi:chef-hat"
       }
     }
   }

@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import InkbirdConfigEntry, InkbirdRuntime
-from .const import MEAT_PROBES
+from .const import DEFAULT_PIT_DEVIATION, MEAT_PROBES, OPT_PIT_DEVIATION
 from .entity import InkbirdEntity
 
 
@@ -27,6 +27,7 @@ async def async_setup_entry(
     meat = min(model.meat_probes, MEAT_PROBES)
     entities: list[NumberEntity] = [PitTargetNumber(rt)]
     entities += [ProbeTargetNumber(rt, i) for i in range(meat)]
+    entities.append(PitMarginNumber(rt))
     if model.device_alarms:
         entities += [DeviceAlarmNumber(rt, i) for i in range(meat)]
     if rt.coordinator.has_fan_mode:
@@ -158,3 +159,32 @@ class FixedFanSpeedNumber(InkbirdEntity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         await self.coordinator.async_write_fan_speed(int(value))
+
+
+class PitMarginNumber(InkbirdEntity, NumberEntity):
+    """Pit margin: how far the pit may drift from its target before pit monitoring alerts.
+
+    The same setting as Configure → Thresholds.
+    """
+
+    _attr_translation_key = "pit_margin"
+    _attr_device_class = NumberDeviceClass.TEMPERATURE
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_native_min_value = 5
+    _attr_native_max_value = 50
+    _attr_native_step = 1
+    _attr_mode = NumberMode.SLIDER
+
+    def __init__(self, rt: InkbirdRuntime) -> None:
+        super().__init__(rt, "pit_margin")
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def native_value(self) -> float:
+        return float(self.runtime.entry.options.get(OPT_PIT_DEVIATION, DEFAULT_PIT_DEVIATION))
+
+    async def async_set_native_value(self, value: float) -> None:
+        self.runtime.update_options(self.hass, **{OPT_PIT_DEVIATION: round(value)})

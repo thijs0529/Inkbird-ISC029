@@ -3,6 +3,14 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.10.0
+- 📝 **Presets as a to-do list**: add, edit, switch off (tick) and reorder presets right on your
+  dashboard — the preset list updates at once, no restart
+- 🛡️ **Pit monitoring** switch and **Pit margin** number on the dashboard (same settings as
+  Configure → Alert types / Thresholds)
+- 📊 Example dashboard (English + 🇳🇱 Dutch) in the familiar layout: Grill · Meat · Status ·
+  Cook log · Manage presets, one graph for pit + probes
+
 ## 3.9.1
 - 🔒 ISC-029BW / ISC-028BW: *Automatic regulation* and *Set pit target* show as unavailable until the
   controller has sent its settings, instead of a switch that only gives an error

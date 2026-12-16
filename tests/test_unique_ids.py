@@ -35,6 +35,9 @@ FROZEN = {
     "anti_overshoot",
     "fixed_fan_speed",
     "fan_mode",
+    "pit_monitoring",
+    "pit_margin",
+    "presets",
 }
 
 

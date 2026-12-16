@@ -99,3 +99,17 @@ def test_model_label_and_icons():
     for platform, keys in icons.items():
         for key in keys:
             assert key in names[platform], f"{platform}.{key}"
+
+
+def test_presets_list_round_trip():
+    presets = _load("presets")
+    text = "Brisket: 120 / 95\n# Ribs: 110 / 92\nnonsense\nKip: 180 / 75"
+    lines = presets.preset_lines(text)
+    assert lines == [
+        ("Brisket: 120 / 95", True),
+        ("Ribs: 110 / 92", False),
+        ("Kip: 180 / 75", True),
+    ]
+    assert [p.name for p in presets.parse_presets(text)] == ["Brisket", "Kip"]  # Ribs is off
+    assert presets.preset_lines(presets.join_lines(lines)) == lines
+    assert presets.is_valid("Pulled pork: 110 / 93") and not presets.is_valid("Pulled pork")

@@ -29,13 +29,17 @@ class PresetSelect(InkbirdEntity, SelectEntity, RestoreEntity):
 
     def __init__(self, rt: InkbirdRuntime) -> None:
         super().__init__(rt, "preset")
-        self._attr_options = [PRESET_NONE] + [p.name for p in rt.presets]
         self._attr_current_option = PRESET_NONE
+
+    @property
+    def options(self) -> list[str]:
+        # read live: presets can be edited from the dashboard (todo list)
+        return [PRESET_NONE] + [p.name for p in self.runtime.presets]
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         last = await self.async_get_last_state()
-        if last is not None and last.state in self._attr_options:
+        if last is not None and last.state in self.options:
             self._attr_current_option = last.state
         self.runtime.preset = (
             None if self._attr_current_option == PRESET_NONE else self._attr_current_option

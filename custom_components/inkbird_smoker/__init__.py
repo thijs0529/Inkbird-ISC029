@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
@@ -24,6 +25,7 @@ PLATFORMS: list[Platform] = [
     Platform.NUMBER,
     Platform.SELECT,
     Platform.BUTTON,
+    Platform.TODO,
 ]
 
 
@@ -35,6 +37,19 @@ class InkbirdRuntime:
     alerts_enabled: bool = True
     preset: str | None = None
     alerts: AlertManager | None = None
+    skip_reload: bool = False
+    entry: ConfigEntry | None = None
+
+    def update_options(self, hass: HomeAssistant, **changes: Any) -> None:
+        """Change options from an entity (dashboard) without reloading the integration."""
+        assert self.entry is not None
+        self.skip_reload = True
+        hass.config_entries.async_update_entry(
+            self.entry, options={**self.entry.options, **changes}
+        )
+        if OPT_PRESETS in changes:
+            self.presets = parse_presets(changes[OPT_PRESETS])
+        self.coordinator.async_update_listeners()
 
 
 type InkbirdConfigEntry = ConfigEntry[InkbirdRuntime]
@@ -64,6 +79,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: InkbirdConfigEntry) -> b
     )
     coordinator.targets_fn = lambda: list(runtime.probe_targets)
     coordinator.preset_fn = lambda: runtime.preset
+    runtime.entry = entry
     runtime.alerts = AlertManager(hass, entry, runtime)
     entry.runtime_data = runtime
 
@@ -75,6 +91,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: InkbirdConfigEntry) -> b
 
 
 async def _async_options_updated(hass: HomeAssistant, entry: InkbirdConfigEntry) -> None:
+    runtime = entry.runtime_data
+    if runtime.skip_reload:  # changed from the dashboard: already applied
+        runtime.skip_reload = False
+        return
     await hass.config_entries.async_reload(entry.entry_id)
 
 

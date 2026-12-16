@@ -10,6 +10,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import InkbirdConfigEntry, InkbirdRuntime
+from .const import ALERT_KINDS, OPT_ALERT_KINDS
 from .entity import InkbirdEntity
 
 
@@ -19,7 +20,7 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     rt = entry.runtime_data
-    entities: list[SwitchEntity] = [AlertsSwitch(rt)]
+    entities: list[SwitchEntity] = [AlertsSwitch(rt), PitMonitoringSwitch(rt)]
     if not rt.coordinator.has_fan_mode:
         # models without a fixed fan speed: automatic regulation on/off
         entities.insert(0, RegulationSwitch(rt))
@@ -123,3 +124,38 @@ class AntiOvershootSwitch(InkbirdEntity, SwitchEntity, RestoreEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self.coordinator.async_set_anti_overshoot(False)
+
+
+class PitMonitoringSwitch(InkbirdEntity, SwitchEntity):
+    """Pit monitoring: alert when the pit drifts more than the pit margin from its target.
+
+    The same setting as the "pit" box in Configure → Alert types.
+    """
+
+    _attr_translation_key = "pit_monitoring"
+
+    def __init__(self, rt: InkbirdRuntime) -> None:
+        super().__init__(rt, "pit_monitoring")
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def is_on(self) -> bool:
+        return "pit" in self.runtime.entry.options.get(OPT_ALERT_KINDS, ALERT_KINDS)
+
+    def _set(self, on: bool) -> None:
+        kinds = [
+            k for k in self.runtime.entry.options.get(OPT_ALERT_KINDS, ALERT_KINDS) if k != "pit"
+        ]
+        if on:
+            kinds.append("pit")
+        kinds = [k for k in ALERT_KINDS if k in kinds]  # keep the usual order
+        self.runtime.update_options(self.hass, **{OPT_ALERT_KINDS: kinds})
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        self._set(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        self._set(False)
