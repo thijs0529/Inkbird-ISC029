@@ -46,5 +46,5 @@
     "tinytuya>=1.13.0",
     "tuya-device-sharing-sdk>=0.2.1"
   ],
-  "version": "3.5.0"
+  "version": "3.6.0"
 }

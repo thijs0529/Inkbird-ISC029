@@ -18,6 +18,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
+from . import dps007
 from .analysis import CookAnalyzer
 from .overshoot import OvershootGuard
 from .ble import InkbirdBle
@@ -73,6 +74,8 @@ class InkbirdState:
     ble_raw: dict[str, bytes] = field(default_factory=dict)
     settings_raw: bytes | None = None
     raw_dps: dict[str, Any] = field(default_factory=dict)
+    # fixed fan speed setting (ISC-007BW over Wi-Fi), %
+    fan_speed_setting: int | None = None
     raw_ble_live: bytes | None = None
 
     @property
@@ -118,6 +121,7 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
                 version=entry.data.get(CONF_PROTOCOL_VERSION, DEFAULT_PROTOCOL_VERSION),
                 on_dps=self._dps_from_thread,
                 on_available=self._wifi_from_thread,
+                dp_list=dps007.DP_LIST if self.model.family == FAMILY_ISC007 else None,
             )
         # Time to done, stall, lid open and the cook log
         self.analyzer = CookAnalyzer(MEAT_PROBES)
@@ -308,6 +312,8 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
                 await self._ble_write(
                     "fff3", frames.encode_027_targets(self._base("fff3"), pit_target_c=pit_c)
                 )
+        elif family == FAMILY_ISC007 and self._wifi_ready:
+            self._send_007(dps007.encode(fan_on=fan_on, target_c=pit_c))
         elif family == FAMILY_ISC007:
             if fan_on is not None:
                 await self._ble_write("fff1", frames.encode_007_fan(self._base("fff1"), fan_on))
@@ -320,11 +326,49 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
         """Probe alarm stored in the controller itself (it beeps). index = meat probe 0-based."""
         if self.model.family == FAMILY_FFF3:
             frame = frames.encode_027_targets(self._base("fff3"), alarms_c={index: celsius})
+        elif self.model.family == FAMILY_ISC007 and self._wifi_ready:
+            self._send_007(dps007.encode(alarm=(index, celsius)))
+            return
         elif self.model.family == FAMILY_ISC007:
             frame = frames.encode_007_targets(self._base("fff3"), alarms_c={index: celsius})
         else:
             raise HomeAssistantError(f"The {self.model.name} has no probe alarms in the controller")
         await self._ble_write("fff3", frame)
+
+    async def async_write_fan_speed(self, percent: int) -> None:
+        """Fixed fan speed setting (ISC-007BW over Wi-Fi, DP 111). Untested."""
+        if not self.model.fixed_fan:
+            raise HomeAssistantError(f"The {self.model.name} has no fixed fan speed setting")
+        if not self._wifi_ready:
+            raise HomeAssistantError("The fixed fan speed needs the Wi-Fi connection")
+        self._send_007(dps007.encode(fan_speed=percent))
+
+    @property
+    def _wifi_ready(self) -> bool:
+        return self._wifi is not None and self._wifi.available
+
+    def _send_007(self, dps: dict[str, Any]) -> None:
+        """ISC-007BW: write data points over Wi-Fi and show the result right away."""
+        assert self._wifi is not None
+        self._wifi.send_dps(dps)
+        self._apply_007(dps)
+        self.async_set_updated_data(self.data)
+
+    def _apply_007(self, dps: dict[str, Any]) -> None:
+        up = dps007.decode(dps)
+        state = self.data
+        for slot, c in up.temps_c.items():
+            state.probes_f[slot] = None if c is None else c * 1.8 + 32
+        if up.fan_pct is not None:
+            state.fan_pct = up.fan_pct
+        if up.fan_on is not None:
+            state.fan_on = up.fan_on
+        if up.target_c is not None:
+            state.grill_target_f = up.target_c * 1.8 + 32
+        if up.fan_speed_setting is not None:
+            state.fan_speed_setting = up.fan_speed_setting
+        for i, c in up.alarms_c.items():
+            state.device_alarms_c[i] = c
 
     def _base(self, short: str) -> bytes:
         base = self.data.ble_raw.get(short)
@@ -383,6 +427,12 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
         state = self.data
         state.wifi_connected = True
         state.raw_dps.update(dps)
+        if self.model.family == FAMILY_ISC007:
+            self._apply_007(dps)
+            if dps007.DP_PIT in dps or dps007.DP_P1 in dps or dps007.DP_P2 in dps:
+                self._analyze()
+            self.async_set_updated_data(state)
+            return
         if DP_LIVE in dps:
             self._apply_live(decode_live(str(dps[DP_LIVE])))
         if isinstance(dps.get(DP_STATE), int) and dps[DP_STATE] & GRILL_UNPLUGGED_BIT:

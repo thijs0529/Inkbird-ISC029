@@ -33,6 +33,7 @@ class CloudDevice:
     name: str
     local_key: str
     product_name: str
+    product_id: str = ""
 
 
 def cloud_find_devices(region: str, access_id: str, access_secret: str) -> list[CloudDevice]:
@@ -45,13 +46,16 @@ def cloud_find_devices(region: str, access_id: str, access_secret: str) -> list[
         raise PermissionError(str(devices))
     found = []
     for dev in devices:
-        if _is_inkbird(dev.get("category"), dev.get("name"), dev.get("product_name")):
+        if _is_inkbird(
+            dev.get("category"), dev.get("name"), dev.get("product_name"), dev.get("product_id")
+        ):
             found.append(
                 CloudDevice(
                     device_id=dev["id"],
                     name=dev.get("name") or "Inkbird",
                     local_key=dev.get("key", ""),
                     product_name=dev.get("product_name", ""),
+                    product_id=dev.get("product_id", ""),
                 )
             )
     return found
@@ -64,9 +68,18 @@ QR_SCHEMA = "haauthorize"
 QR_PREFIX = "tuyaSmart--qrLogin?token="
 
 
-def _is_inkbird(category: str | None, name: str | None, product: str | None) -> bool:
+def _is_inkbird(
+    category: str | None, name: str | None, product: str | None, product_id: str | None = None
+) -> bool:
+    from .models import model_from_tuya_product  # noqa: PLC0415
+
     text = f"{name or ''} {product or ''}".lower()
-    return category == "mzj" or "isc" in text or "inkbird" in text
+    return (
+        category == "mzj"
+        or "isc" in text
+        or "inkbird" in text
+        or model_from_tuya_product(product_id) is not None
+    )
 
 
 def qr_start(user_code: str) -> str:
@@ -98,16 +111,22 @@ def qr_finish(token: str, user_code: str) -> list[CloudDevice] | None:
         {k: info.get(k) for k in ("t", "uid", "expire_time", "access_token", "refresh_token")},
     )
     manager.update_device_cache()
-    return [
-        CloudDevice(
+    devices, inkbirds = [], []
+    for dev in manager.device_map.values():
+        if not getattr(dev, "local_key", None):
+            continue  # sub-devices / devices without a local key
+        found = CloudDevice(
             device_id=dev.id,
             name=dev.name or "Inkbird",
-            local_key=dev.local_key or "",
+            local_key=dev.local_key,
             product_name=dev.product_name or "",
+            product_id=getattr(dev, "product_id", "") or "",
         )
-        for dev in manager.device_map.values()
-        if _is_inkbird(dev.category, dev.name, dev.product_name)
-    ]
+        devices.append(found)
+        if _is_inkbird(dev.category, found.name, found.product_name, found.product_id):
+            inkbirds.append(found)
+    # Renamed in the app ("BBQ smoker")? Then let the user pick from all devices.
+    return inkbirds or devices
 
 
 def lan_find_device(device_id: str) -> tuple[str, str] | None:
@@ -146,7 +165,9 @@ class TuyaLink:
         version: str,
         on_dps: Callable[[dict[str, Any]], None],
         on_available: Callable[[bool], None],
+        dp_list: list[int] | None = None,
     ) -> None:
+        self._dp_list = dp_list or [int(dp) for dp in DP_ALL]
         self._device_id = device_id
         self._host = host
         self._local_key = local_key
@@ -242,9 +263,8 @@ class TuyaLink:
             if not self._handle(dev.receive()):
                 return
 
-    @staticmethod
-    def _request_refresh(dev: tinytuya.Device) -> None:
+    def _request_refresh(self, dev: tinytuya.Device) -> None:
         try:
-            dev.updatedps([int(dp) for dp in DP_ALL], nowait=True)
+            dev.updatedps(self._dp_list, nowait=True)
         except Exception:  # noqa: BLE001
             _LOGGER.debug("updatedps not supported", exc_info=True)

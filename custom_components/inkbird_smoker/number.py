@@ -29,6 +29,8 @@ async def async_setup_entry(
     entities += [ProbeTargetNumber(rt, i) for i in range(meat)]
     if model.device_alarms:
         entities += [DeviceAlarmNumber(rt, i) for i in range(meat)]
+    if model.fixed_fan and rt.coordinator.has_wifi:
+        entities.append(FixedFanSpeedNumber(rt))
     async_add_entities(entities)
 
 
@@ -123,3 +125,33 @@ class DeviceAlarmNumber(InkbirdEntity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         await self.coordinator.async_write_device_alarm(self._index, None if value <= 0 else value)
+
+
+class FixedFanSpeedNumber(InkbirdEntity, NumberEntity):
+    """Fixed fan speed setting (ISC-007BW over Wi-Fi, Tuya DP 111). UNTESTED.
+
+    Separate from Regulation (the automatic mode). How the controller combines the
+    two is not confirmed yet; see the README.
+    """
+
+    _attr_translation_key = "fixed_fan_speed"
+    _attr_native_unit_of_measurement = "%"
+    _attr_native_min_value = 0
+    _attr_native_max_value = 100
+    _attr_native_step = 1
+    _attr_mode = NumberMode.SLIDER
+    _attr_icon = "mdi:fan"
+
+    def __init__(self, rt: InkbirdRuntime) -> None:
+        super().__init__(rt, "fixed_fan_speed")
+
+    @property
+    def available(self) -> bool:
+        return self.coordinator.data.wifi_connected
+
+    @property
+    def native_value(self) -> float | None:
+        return self.coordinator.data.fan_speed_setting
+
+    async def async_set_native_value(self, value: float) -> None:
+        await self.coordinator.async_write_fan_speed(int(value))

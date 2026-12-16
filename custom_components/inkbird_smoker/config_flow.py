@@ -82,7 +82,14 @@ from .const import (
     TUYA_REGIONS,
 )
 from .migrations import CONFIG_MINOR_VERSION, CONFIG_VERSION
-from .models import DEFAULT_MODEL, MODELS, get_model, model_from_ble_name, model_from_tuya_name
+from .models import (
+    DEFAULT_MODEL,
+    MODELS,
+    get_model,
+    model_from_ble_name,
+    model_from_tuya_name,
+    model_from_tuya_product,
+)
 from .presets import parse_presets
 from .tuya import (
     QR_PREFIX,
@@ -414,7 +421,10 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
     async def _use_cloud_device(self, dev: CloudDevice) -> ConfigFlowResult:
         self._data[CONF_DEVICE_ID] = dev.device_id
         self._data[CONF_LOCAL_KEY] = dev.local_key
-        if CONF_MODEL not in self._data and (model := model_from_tuya_name(dev.name, dev.product_name)):
+        model = model_from_tuya_product(dev.product_id) or model_from_tuya_name(
+            dev.name, dev.product_name
+        )
+        if CONF_MODEL not in self._data and model:
             self._data[CONF_MODEL] = model.key
         self._title = dev.name
         found = await self.hass.async_add_executor_job(lan_find_device, dev.device_id)

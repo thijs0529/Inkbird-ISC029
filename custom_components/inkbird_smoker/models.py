@@ -36,6 +36,10 @@ class Model:
     tuya_names: tuple[str, ...] = ()
     # experimental anti-overshoot (Home Assistant steers the pit target)
     anti_overshoot: bool = False
+    # fixed (manual) fan speed setting (ISC-007BW over Wi-Fi)
+    fixed_fan: bool = False
+    # Tuya product ids, for detection after the Smart Life / cloud login
+    tuya_product_ids: tuple[str, ...] = ()
     # not tested on real hardware yet
     experimental: bool = False
     note: str = ""
@@ -81,10 +85,13 @@ MODELS: dict[str, Model] = {
         family=FAMILY_ISC007,
         meat_probes=2,
         device_alarms=True,
+        wifi=True,
+        fixed_fan=True,
         ble_names=("ISC-007", "ISC007"),
         tuya_names=("007",),
+        tuya_product_ids=("s6xz314im2e1glep",),
         experimental=True,
-        note="Bluetooth (Wi-Fi not supported yet), pit probe + 2 meat probes. Protocol from the Home Assistant community forum.",
+        note="Bluetooth + Wi-Fi (Wi-Fi untested), pit probe + 2 meat probes. Bluetooth protocol from the Home Assistant forum, Wi-Fi data points from tuya-local.",
     ),
 }
 
@@ -98,6 +105,14 @@ def model_from_ble_name(name: str | None) -> Model | None:
     upper = name.upper()
     for model in MODELS.values():
         if any(upper.startswith(prefix.upper()) for prefix in model.ble_names):
+            return model
+    return None
+
+
+def model_from_tuya_product(product_id: str | None) -> Model | None:
+    """Pick the model from the Tuya product id."""
+    for model in MODELS.values():
+        if product_id and product_id in model.tuya_product_ids:
             return model
     return None
 

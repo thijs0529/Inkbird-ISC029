@@ -46,8 +46,8 @@ Primo, Vision Grill, Weber and other kamado and charcoal grills.</sub>
 
 > 💨 **How the fan works** — **Regulation** starts or stops the controller's **automatic
 > mode**: the Inkbird itself decides when and how hard the fan blows to reach the pit
-> target. *Fan speed* only shows what it is doing. A fixed, manual fan speed (no
-> regulation) is not available yet; it is on the roadmap.
+> target. *Fan speed* only shows what it is doing. A fixed, manual fan speed is only
+> available on the ISC-007BW over Wi-Fi, as an untested experimental setting.
 
 ---
 
@@ -58,10 +58,11 @@ Primo, Vision Grill, Weber and other kamado and charcoal grills.</sub>
 | 🟢 | **ISC-029BW** | 🔵 Bluetooth + 📶 Wi-Fi | pit + 2 wired + 2 wireless | ✅ tested |
 | 🟡 | **ISC-028-BW** | 🔵 Bluetooth + 📶 Wi-Fi | pit + wired | 🧪 experimental |
 | 🟡 | **ISC-027BW** | 🔵 Bluetooth (📶 Wi-Fi not yet) | pit + 3 | 🧪 protocol by [777Timo](https://github.com/777Timo/inkbird-ble-ha) |
-| 🟡 | **ISC-007BW** | 🔵 Bluetooth (📶 Wi-Fi not yet) | pit + 2 | 🧪 protocol from the [HA forum](https://community.home-assistant.io/t/inkbird-isc-007bw-bbq-controller-via-bluetooth/598855) |
+| 🟡 | **ISC-007BW** | 🔵 Bluetooth + 📶 Wi-Fi (Wi-Fi untested) | pit + 2 | 🧪 protocol from the [HA forum](https://community.home-assistant.io/t/inkbird-isc-007bw-bbq-controller-via-bluetooth/598855) |
 
-All models have Bluetooth **and** Wi-Fi; for the ISC-027BW and ISC-007BW only Bluetooth is
-supported so far.
+All models have Bluetooth **and** Wi-Fi. ISC-027BW: only Bluetooth is supported so far.
+ISC-007BW: Wi-Fi is new and **untested on real hardware** — it is built on the data points
+published by [tuya-local](https://github.com/make-all/tuya-local).
 
 🧪 = works on paper, not yet confirmed on hardware. Own one? Open an
 [issue](https://github.com/thijs0529/Inkbird-Smoker-Controller/issues) with the **Raw data** sensor.
@@ -207,15 +208,28 @@ controller currently has. Pit-deviation alerts use your target.
 </details>
 
 <details>
-<summary><b>🟡 ISC-007BW</b> — Bluetooth (Wi-Fi not supported yet)</summary>
+<summary><b>🟡 ISC-007BW</b> — Bluetooth + Wi-Fi (Wi-Fi untested)</summary>
 
 <br>
 
+> 🧪 **Wi-Fi for the ISC-007BW is untested on real hardware.** It is built on the data
+> points from tuya-local's ISC-007BW profile. Please report how it works in an issue.
+
+**Wi-Fi** (recommended for range)
+
+1. Pair the controller in **Smart Life** / **Tuya Smart** (not the INKBIRD app).
+2. Add the integration → model **ISC-007BW** → **Smart Life app login** (or Tuya IoT
+   project / Manual).
+
+**Bluetooth only**
+
 1. **Disconnect the INKBIRD app**.
-2. Add the integration → model **ISC-007BW**.
-3. Done — no account or key needed.
+2. Add the integration → model **ISC-007BW** → **Bluetooth only**. No account or key needed.
 
 📟 Set **Probe 1/2 alarm on controller** to let the controller beep by itself (0 = off).
+
+💨 Over Wi-Fi there is also **Fixed fan speed (experimental)** (Tuya DP 111). How the
+controller combines it with *Regulation* is not confirmed yet.
 
 </details>
 
@@ -284,6 +298,7 @@ Pulled pork: 110 / 95
 | Preset | Select | all |
 | Alerts · Stop alarm | Switch · Button | all |
 | Probe N alarm on controller | Number | 027 · 007 |
+| Fixed fan speed (experimental) | Number | 007 over Wi-Fi — untested |
 | Anti-overshoot (experimental) | Switch + Sensor | 027 |
 | Probe 3/4 battery · in charger | Sensor · Binary sensor | 029 |
 | Connection · Online · Raw data | Diagnostic | all |
@@ -334,6 +349,17 @@ Temperatures °F × 10, little endian, `6000` = no probe, CRC16/Modbus at the en
 | `FFF1` | [0] fan · [1] auto · [5] unit · [6] speed · CRC [11–12] |
 | `FFF3` | [3–4] pit target °C · [5–10] alarms °C · CRC [11–12] |
 
+**Wi-Fi (Tuya DPs, untested)** — from tuya-local, product id `s6xz314im2e1glep`
+
+| DP | Content |
+|---|---|
+| 101 / 102 / 103 | pit / probe 1 / probe 2 °C × 100 |
+| 105 | fan output % |
+| 106 | regulation 0 / 1 |
+| 111 | fan speed setting 0–100 |
+| 112 | pit target °C |
+| 113 / 114 / 115 | alarm pit / probe 1 / probe 2 °C |
+
 </details>
 
 ---
@@ -343,8 +369,9 @@ Temperatures °F × 10, little endian, `6000` = no probe, CRC16/Modbus at the en
 - [ ] ISC-029BW: probe alarm in the controller (find where the app stores it)
 - [ ] ISC-029BW: full control over Bluetooth only
 - [ ] Confirm ISC-028-BW and ISC-007BW with Raw data from owners
-- [ ] Wi-Fi for the ISC-027BW and ISC-007BW (they are Tuya-based too) — needs a data log from an owner
-- [ ] Fixed (manual) fan speed, separate from the automatic mode — ISC-007BW first
+- [ ] Wi-Fi for the ISC-027BW (Tuya-based too) — needs a data log from an owner
+- [ ] Confirm ISC-007BW over Wi-Fi and its fixed fan speed on real hardware
+- [ ] Fixed (manual) fan speed for the other models
 - [ ] Anti-overshoot: tune on real cooks, then offer it for the other models
 
 ---
@@ -353,4 +380,5 @@ Temperatures °F × 10, little endian, `6000` = no probe, CRC16/Modbus at the en
 
 - ISC-027BW protocol — [777Timo/inkbird-ble-ha](https://github.com/777Timo/inkbird-ble-ha) (MIT)
 - ISC-007BW protocol — [Home Assistant community](https://community.home-assistant.io/t/inkbird-isc-007bw-bbq-controller-via-bluetooth/598855)
+- ISC-007BW Wi-Fi data points — [tuya-local](https://github.com/make-all/tuya-local) device profile (MIT)
 - Tuya LAN — [tinytuya](https://github.com/jasonacox/tinytuya)

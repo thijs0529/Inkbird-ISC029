@@ -223,6 +223,9 @@
       },
       "device_alarm": {
         "name": "Probe {number} alarm on controller"
+      },
+      "fixed_fan_speed": {
+        "name": "Fixed fan speed (experimental)"
       }
     },
     "select": {

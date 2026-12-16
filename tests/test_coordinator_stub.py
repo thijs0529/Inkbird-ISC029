@@ -278,3 +278,47 @@ def test_alert_language_and_disabled_kinds():
     assert m._t("pit_title") == "⚠️ Grilltemperatuur wijkt af"
     asyncio.run(m._send("t", "x", critical=False, tag="inkbird_pit", kind="pit"))
     assert events == [] and calls == []  # disabled kind: no notification, no event
+
+
+
+class FakeWifi:
+    available = True
+
+    def __init__(self):
+        self.sent = []
+
+    def send_dps(self, dps):
+        self.sent.append(dps)
+
+
+def test_007_over_wifi_reads_and_writes():
+    c = make("isc007bw")
+    c._wifi = FakeWifi()
+    # values from the tuya-local profile: °C x 100, target in °C
+    c._apply_dps({"101": 10750, "102": 6420, "103": -10000, "105": 35, "106": 1, "112": 110,
+                  "111": 40, "114": 70, "115": 0})
+    d = c.data
+    assert round(d.probe_c(0), 1) == 107.5 and round(d.probe_c(1), 1) == 64.2 and d.probe_c(2) is None
+    assert d.fan_pct == 35 and d.fan_on is True and round(d.grill_target_c) == 110
+    assert d.device_alarms_c[:2] == [70.0, None] and d.fan_speed_setting == 40
+    asyncio.run(c.async_write_settings(fan_on=False))
+    asyncio.run(c.async_set_pit_target(121))
+    asyncio.run(c.async_write_device_alarm(1, 95))
+    asyncio.run(c.async_write_fan_speed(60))
+    assert c._wifi.sent == [{"106": 0}, {"112": 121}, {"115": 95}, {"111": 60}]
+    assert d.fan_on is False and round(d.grill_target_c) == 121 and d.fan_speed_setting == 60
+    assert c._ble.writes == []  # Wi-Fi preferred, no Bluetooth writes
+
+
+def test_007_falls_back_to_bluetooth_without_wifi():
+    c = make("isc007bw")
+    c._wifi = None
+    c._ble_frame("fff1", bytes([0, 1, 0, 0, 0, 1, 10] + [0] * 13))
+    asyncio.run(c.async_write_settings(fan_on=True))
+    assert [s for s, _ in c._ble.writes] == ["fff1"]
+    try:
+        asyncio.run(c.async_write_fan_speed(50))
+    except co.HomeAssistantError as err:
+        assert "Wi-Fi" in str(err)
+    else:
+        raise AssertionError("fixed fan speed needs Wi-Fi")
