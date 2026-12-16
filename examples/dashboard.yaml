@@ -135,8 +135,8 @@ views:
       grid_options:
         columns: full
     - type: history-graph
-      title: Temperatures — last 12 hours
-      hours_to_show: 12
+      title: Temperatures — last 6 hours
+      hours_to_show: 6
       grid_options:
         columns: full
         rows: 6
