@@ -3,6 +3,9 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.10.1
+- ✏️ Shorter name in Home Assistant: **Inkbird Smoker Controller** (the models are listed in the README)
+
 ## 3.10.0
 - 📝 **Presets as a to-do list**: add, edit, switch off (tick) and reorder presets right on your
   dashboard — the preset list updates at once, no restart

@@ -1,6 +1,6 @@
 {
   "domain": "inkbird_smoker",
-  "name": "Inkbird Smoker Controller (ISC-007BW, ISC-027BW, ISC-028BW, ISC-029BW)",
+  "name": "Inkbird Smoker Controller",
   "bluetooth": [
     {
       "local_name": "ISC-029*",
@@ -47,5 +47,5 @@
     "tinytuya>=1.13.0",
     "tuya-device-sharing-sdk>=0.2.1"
   ],
-  "version": "3.10.0"
+  "version": "3.10.1"
 }
