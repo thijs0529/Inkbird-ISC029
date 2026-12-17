@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from homeassistant.components.number import (
     NumberDeviceClass,
     NumberEntity,
@@ -10,12 +12,14 @@ from homeassistant.components.number import (
 )
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import InkbirdConfigEntry, InkbirdRuntime
 from .const import DEFAULT_PIT_DEVIATION, MEAT_PROBES, OPT_PIT_DEVIATION
 from .entity import InkbirdEntity
 
+_LOGGER = logging.getLogger(__name__)
 PARALLEL_UPDATES = 1  # one write to the controller at a time
 
 
@@ -103,6 +107,14 @@ class ProbeTargetNumber(InkbirdEntity, RestoreNumber):
         self.async_write_ha_state()
         # let the alert manager re-evaluate right away
         self.coordinator.async_update_listeners()
+        # and put it in the controller too, so it beeps by itself
+        if self.coordinator.model.device_alarms:
+            try:
+                await self.coordinator.async_write_device_alarm(self._index, value)
+            except HomeAssistantError as err:
+                _LOGGER.debug(
+                    "Probe %s target not written to the controller: %s", self._index + 1, err
+                )
 
 
 class DeviceAlarmNumber(InkbirdEntity, NumberEntity):

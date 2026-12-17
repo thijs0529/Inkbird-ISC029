@@ -245,6 +245,9 @@
       },
       "live_activity": {
         "name": "Live Activity"
+      },
+      "stop_when_done": {
+        "name": "Regulation off when done"
       }
     },
     "number": {
@@ -255,7 +258,7 @@
         "name": "Probe {number} target"
       },
       "device_alarm": {
-        "name": "Probe {number} alarm on controller"
+        "name": "Probe {number} target on controller"
       },
       "fixed_fan_speed": {
         "name": "Fixed fan speed (no regulation)"

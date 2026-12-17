@@ -3,6 +3,16 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.18.0
+- 📟 **ISC-029BW beeps by itself**: probe targets set in Home Assistant (directly or via a preset)
+  now also go to the controller, which beeps while the probe is at or above its target. Found
+  together with a user on a real unit; probe 1 and 2 confirmed, 3 and 4 follow the same pattern.
+  Stopping the alarm in Home Assistant (Seen, app opened, Stop alarm, …) silences the controller too.
+- 🏁 **Done is done**: one "done" / "almost done" alert per target — no new alerts when the meat
+  cools a little and warms up again; a new target starts over
+- 🌀 New switch **Regulation off when done**: the fan stops once every probe reached its target
+- ✏️ "Probe N alarm on controller" is now called "Probe N target on controller"
+
 ## 3.17.0
 - 🔕 **Stop the alarm everywhere**: acknowledging "probe done" (Seen, opening the HA app, the
   *Stop alarm* button) now fires `inkbird_smoker_alarm_stopped`, a new device trigger

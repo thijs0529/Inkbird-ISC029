@@ -205,3 +205,33 @@ class LiveActivitySwitch(InkbirdEntity, SwitchEntity, RestoreEntity):
         if self.runtime.alerts:
             self.runtime.alerts.set_live(False)
         self.async_write_ha_state()
+
+
+class StopWhenDoneSwitch(InkbirdEntity, SwitchEntity, RestoreEntity):
+    """Switch automatic regulation off once every probe with a target has reached it."""
+
+    _attr_translation_key = "stop_when_done"
+
+    def __init__(self, rt: InkbirdRuntime) -> None:
+        super().__init__(rt, "stop_when_done")
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if (last := await self.async_get_last_state()) is not None:
+            self.runtime.stop_when_done = last.state == "on"
+
+    @property
+    def available(self) -> bool:
+        return True
+
+    @property
+    def is_on(self) -> bool:
+        return self.runtime.stop_when_done
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        self.runtime.stop_when_done = True
+        self.async_write_ha_state()
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        self.runtime.stop_when_done = False
+        self.async_write_ha_state()

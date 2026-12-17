@@ -38,6 +38,7 @@ class InkbirdRuntime:
     presets: list[Preset]
     probe_targets: list[float | None] = field(default_factory=lambda: [None] * MEAT_PROBES)
     alerts_enabled: bool = True
+    stop_when_done: bool = False  # regulation off once every probe reached its target
     preset: str | None = None
     alerts: AlertManager | None = None
     skip_reload: bool = False

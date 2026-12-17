@@ -104,6 +104,12 @@
         "state": {
           "off": "mdi:cellphone-off"
         }
+      },
+      "stop_when_done": {
+        "default": "mdi:fan-off",
+        "state": {
+          "off": "mdi:fan-auto"
+        }
       }
     },
     "select": {

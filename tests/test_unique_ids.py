@@ -39,6 +39,7 @@ FROZEN = {
     "pit_margin",
     "presets",
     "live_activity",
+    "stop_when_done",
 }
 
 

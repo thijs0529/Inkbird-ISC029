@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
@@ -87,6 +88,9 @@ class AlertManager:
         self._unsubs: list[Callable[[], None]] = []
         self._near_latched = [False] * MEAT_PROBES
         self._done_latched = [False] * MEAT_PROBES
+        # the target an alert was given for: no new alerts until the target changes
+        self._latched_for: list[float | None] = [None] * MEAT_PROBES
+        self._cook_done = False
         self._stalled = [False] * MEAT_PROBES
         self._done_tasks: list[asyncio.Task | None] = [None] * MEAT_PROBES
         self._seen: dict[str, asyncio.Event] = {}
@@ -147,6 +151,24 @@ class AlertManager:
         self._unsubs.clear()
         self._silence()
 
+    async def _regulation_off(self) -> None:
+        try:
+            await self.runtime.coordinator.async_write_settings(fan_on=False)
+        except HomeAssistantError as err:
+            _LOGGER.warning("Could not switch regulation off after the cook: %s", err)
+
+    async def _mute_controller(self) -> None:
+        """Clear the controller's own probe alarms that went off, so it stops beeping."""
+        coordinator = self.runtime.coordinator
+        if not getattr(getattr(coordinator, "model", None), "device_alarms", False):
+            return
+        for i in range(MEAT_PROBES):
+            if self._done_latched[i] and coordinator.data.device_alarms_c[i] is not None:
+                try:
+                    await coordinator.async_write_device_alarm(i, None)
+                except HomeAssistantError as err:
+                    _LOGGER.debug("Could not mute the controller for probe %s: %s", i + 1, err)
+
     @callback
     def _silence(self) -> bool:
         """End every running done-alarm here; True if one was running."""
@@ -163,7 +185,10 @@ class AlertManager:
         a speaker) can stop as well: always for the Stop alarm button, otherwise only when
         an alarm was actually running.
         """
-        if self._silence() or pressed:
+        running = self._silence()
+        if getattr(self, "runtime", None) is not None:
+            self.hass.async_create_task(self._mute_controller())
+        if running or pressed:
             self.hass.bus.async_fire(
                 EVENT_ALARM_STOPPED,
                 {"entry_id": self.entry.entry_id, "device_id": self._device_id()},
@@ -235,13 +260,12 @@ class AlertManager:
         for i in range(MEAT_PROBES):
             temp = data.probe_c(i + 1)
             target = rt.probe_targets[i]
-            if temp is None or target is None:
+            if temp is None or target is None or target != self._latched_for[i]:
+                # probe out, no target or a new target: alerts may come again
                 self._near_latched[i] = self._done_latched[i] = False
+                self._latched_for[i] = target
+            if temp is None or target is None:
                 continue
-            if temp < target - offset - HYSTERESIS:
-                self._near_latched[i] = False
-            if temp < target - HYSTERESIS:
-                self._done_latched[i] = False
             if not self._near_latched[i] and target - offset <= temp < target:
                 self._near_latched[i] = True
                 eta = rt.coordinator.analyzer.probes[i].eta
@@ -260,6 +284,20 @@ class AlertManager:
                     self._done_tasks[i] = self.entry.async_create_background_task(
                         self.hass, self._done_alarm(i), f"inkbird_done_{i + 1}"
                     )
+
+        # every probe with a target done: the cook is finished
+        active = [
+            i
+            for i in range(MEAT_PROBES)
+            if rt.probe_targets[i] is not None and data.probe_c(i + 1) is not None
+        ]
+        done = bool(active) and all(self._done_latched[i] for i in active)
+        if done and not self._cook_done:
+            self._cook_done = True
+            if rt.stop_when_done and data.fan_on:
+                self.hass.async_create_task(self._regulation_off())
+        elif not done:
+            self._cook_done = False
 
         # stall begin / end
         analyzer = rt.coordinator.analyzer

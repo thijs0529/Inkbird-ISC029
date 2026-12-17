@@ -81,8 +81,7 @@ class LiveData:
 
 PROBE_TARGETS = 15  # probe 1-4 targets in the settings frame, uint16 F x 10 each
 TARGET_OFF = 5900
-ALARM_ARMED = 9  # bit per probe: armed (the controller clears it after it has beeped)
-ARM_BITS = {0: 0x40}  # probe 1 confirmed; the others still to find
+ALARM_ARMED = 9  # uint16 bit mask: probe N armed = bit 5 + N (probe 1 = 0x40, probe 2 = 0x80)
 
 
 @dataclass
@@ -117,10 +116,10 @@ def encode_settings(
         struct.pack_into(
             "<H", frame, PROBE_TARGETS + 2 * index, TARGET_OFF if value is None else value
         )
-        if bit := ARM_BITS.get(index):
-            frame[ALARM_ARMED] = (
-                frame[ALARM_ARMED] & ~bit if value is None else frame[ALARM_ARMED] | bit
-            )
+        mask = struct.unpack_from("<H", frame, ALARM_ARMED)[0]
+        bit = 1 << (6 + index)
+        mask = mask & ~bit if value is None else mask | bit
+        struct.pack_into("<H", frame, ALARM_ARMED, mask)
     struct.pack_into("<H", frame, SETTINGS_LEN - 2, crc16_modbus(bytes(frame[:-2])))
     return bytes(frame)
 

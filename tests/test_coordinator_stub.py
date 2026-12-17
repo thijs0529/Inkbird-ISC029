@@ -5,6 +5,7 @@ replaced by tiny stubs, so the per-model logic can be tested anywhere.
 """
 
 import asyncio
+import contextlib
 import pathlib
 import struct
 import sys
@@ -537,3 +538,58 @@ def test_stop_alarm_tells_other_devices():
     m._seen = {"a": asyncio.Event()}
     m._on_app_open(None)  # a running alarm acknowledged by opening the app
     assert fired.count("inkbird_smoker_alarm_stopped") == 2
+
+
+def test_done_alert_once_per_target_and_regulation_off():
+    _alerts, m, _events, _calls = _manager()
+    temps = {1: 60.0}
+    writes = []
+
+    async def write_settings(**kw):
+        writes.append(kw)
+
+    data = types.SimpleNamespace(probe_c=lambda i: temps.get(i), fan_on=True)
+    m.runtime = types.SimpleNamespace(
+        alerts_enabled=True,
+        stop_when_done=True,
+        preset=None,
+        probe_targets=[70.0, None, None, None],
+        coordinator=types.SimpleNamespace(
+            data=data,
+            analyzer=types.SimpleNamespace(
+                probes=[types.SimpleNamespace(eta=None, stalled=False)] * 4
+            ),
+            async_write_settings=write_settings,
+        ),
+    )
+    m._near_latched, m._done_latched = [False] * 4, [False] * 4
+    m._latched_for, m._cook_done = [None] * 4, False
+    m._stalled = [False] * 4
+    m._done_tasks = [None] * 4
+    started = []
+    m.entry.async_create_background_task = lambda hass, coro, name: (
+        started.append(name),
+        coro.close(),
+    )[0]
+    tasks = []
+    m.hass.async_create_task = lambda coro: tasks.append(coro)
+
+    def run():
+        # later checks (pit, offline) need more stubs; the done / cook logic runs first
+        with contextlib.suppress(AttributeError):
+            m._evaluate()
+        while tasks:
+            asyncio.run(tasks.pop(0))
+
+    temps[1] = 71.0
+    run()
+    assert started == ["inkbird_done_1"] and writes == [{"fan_on": False}]
+    temps[1] = 65.0  # cools below the target ...
+    run()
+    temps[1] = 71.0  # ... and above again: no second alarm for the same target
+    run()
+    assert started == ["inkbird_done_1"]
+    m.runtime.probe_targets[0] = 72.0  # a new target: may alert again
+    temps[1] = 73.0
+    run()
+    assert started == ["inkbird_done_1", "inkbird_done_1"]
