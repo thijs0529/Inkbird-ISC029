@@ -46,9 +46,17 @@ jobs:
           python - <<'PY' > reqs.txt
           import json, pathlib, homeassistant.components as c
           root = pathlib.Path(c.__file__).parent
-          for comp in ["bluetooth", "bluetooth_adapters", "network", "automation", "device_automation"]:
+          todo = ["bluetooth", "bluetooth_adapters", "network", "automation", "device_automation"]
+          seen, reqs = set(), set()
+          while todo:
+              comp = todo.pop()
+              if comp in seen or not (root / comp / "manifest.json").exists():
+                  continue
+              seen.add(comp)
               m = json.loads((root / comp / "manifest.json").read_text())
-              print("\n".join(m.get("requirements", [])))
+              reqs.update(m.get("requirements", []))
+              todo += m.get("dependencies", []) + m.get("after_dependencies", [])
+          print("\n".join(sorted(reqs)))
           PY
           pip install -r reqs.txt
       - run: pytest -q tests_ha
