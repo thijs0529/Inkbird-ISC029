@@ -3,6 +3,15 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.15.0
+- 🧩 **Device triggers**: in the automation editor pick *Device → your Inkbird → Probe done*
+  (or almost done, pit off target, stall, offline, cook finished). They follow your alert
+  settings: only the alert types you switched on, nothing while Alerts is off.
+- 📘 **Blueprint** to forward alerts to a speaker, TV, display or lights, with an optional
+  louder action for "probe done" — one-click import from the README
+- 🏷️ The empty preset now shows as *None* / *Geen* in your own language
+- 🧪 Tests now also run against a real Home Assistant, and releases are published automatically
+
 ## 3.14.0
 - 📍 **Area during setup**: pick where the controller is (e.g. Garden). The device is placed there
   before its entities exist, so the entity IDs get the area right away

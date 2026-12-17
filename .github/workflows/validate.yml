@@ -31,6 +31,28 @@ jobs:
       - run: pip install pytest
       - run: pytest -q tests
 
+  tests-ha:
+    name: tests (real Home Assistant)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install Home Assistant test harness + what the integration needs
+        run: |
+          pip install pytest-homeassistant-custom-component tinytuya tuya-device-sharing-sdk
+          # requirements of the HA components we depend on (bluetooth, network, …)
+          python - <<'PY' > reqs.txt
+          import json, pathlib, homeassistant.components as c
+          root = pathlib.Path(c.__file__).parent
+          for comp in ["bluetooth", "bluetooth_adapters", "network", "automation", "device_automation"]:
+              m = json.loads((root / comp / "manifest.json").read_text())
+              print("\n".join(m.get("requirements", [])))
+          PY
+          pip install -r reqs.txt
+      - run: pytest -q tests_ha
+
   lint:
     runs-on: ubuntu-latest
     steps:

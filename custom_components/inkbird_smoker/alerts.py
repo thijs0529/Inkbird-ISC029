@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
@@ -34,6 +35,7 @@ from .const import (
     DEFAULT_OFFLINE_MINUTES,
     DEFAULT_PIT_DEVIATION,
     DEFAULT_PIT_DEVIATION_MINUTES,
+    DOMAIN,
     EVENT_ALERT,
     EVENT_COOK_FINISHED,
     MEAT_PROBES,
@@ -361,6 +363,16 @@ class AlertManager:
         finally:
             self._seen.pop(action, None)
 
+    def _device_id(self) -> str | None:
+        """The HA device, so device triggers and blueprints can pick this controller."""
+        coordinator = getattr(getattr(self, "runtime", None), "coordinator", None)
+        if coordinator is None:
+            return None
+        device = dr.async_get(self.hass).async_get_device(
+            identifiers={(DOMAIN, coordinator.device_id)}
+        )
+        return device.id if device else None
+
     # --- sending ----------------------------------------------------------
     @callback
     def _fire(self, title: str, message: str, **kwargs: Any) -> None:
@@ -387,6 +399,7 @@ class AlertManager:
                 EVENT_ALERT,
                 {
                     "entry_id": self.entry.entry_id,
+                    "device_id": self._device_id(),
                     "kind": kind,
                     "probe": probe,
                     "title": title,

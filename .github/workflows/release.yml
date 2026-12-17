@@ -1,0 +1,35 @@
+name: Release
+
+# A new version in manifest.json on main = a new release.
+# Title and notes come from that version's section in CHANGELOG.md.
+on:
+  push:
+    branches: [main]
+    paths:
+      - custom_components/inkbird_smoker/manifest.json
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Create the release if this version has none yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(python scripts/release_notes.py version)
+          TAG="V$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG already released"
+            exit 0
+          fi
+          python scripts/release_notes.py notes > notes.md
+          gh release create "$TAG" --target "$GITHUB_SHA" \
+            --title "$(python scripts/release_notes.py title)" --notes-file notes.md

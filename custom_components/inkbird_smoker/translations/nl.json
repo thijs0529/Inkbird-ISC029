@@ -191,5 +191,24 @@
     "last_preset": {
       "message": "Laat minstens één preset aan staan."
     }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "done": "Probe klaar",
+      "near_done": "Probe bijna klaar",
+      "stall": "Stall begin of einde",
+      "pit": "Grill wijkt af van doel",
+      "offline": "Controller offline",
+      "cook": "Cook klaar"
+    }
+  },
+  "entity": {
+    "select": {
+      "preset": {
+        "state": {
+          "none": "Geen"
+        }
+      }
+    }
   }
 }

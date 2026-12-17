@@ -1,0 +1,64 @@
+blueprint:
+  name: Inkbird Smoker Controller – forward alerts
+  description: >-
+    Forward the Inkbird Smoker Controller alerts to anything you like: a speaker, TV, display,
+    lights, a second phone, …
+
+
+    It follows the integration's own settings: you only get the alert types you switched on
+    under **Configure → Alert types**, and nothing while the **Alerts** switch is off.
+    Each alert comes through once (repeats of "probe done" only go to phones).
+
+
+    In your actions you can use `{{ title }}`, `{{ message }}`, `{{ kind }}` (done, near_done,
+    stall, pit, offline, cook), `{{ probe }}` (1–4 or empty) and `{{ critical }}` (true for
+    "probe done").
+  domain: automation
+  source_url: https://github.com/thijs0529/Inkbird-Smoker-Controller/blob/main/blueprints/automation/inkbird_smoker/forward_alerts.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    controller:
+      name: Controller
+      selector:
+        device:
+          filter:
+            - integration: inkbird_smoker
+    alert_actions:
+      name: Actions for every alert
+      description: For example a TTS message on a speaker or a notification on your TV.
+      default: []
+      selector:
+        action: {}
+    done_actions:
+      name: Actions for "probe done" (optional)
+      description: >-
+        Something louder for the moment the meat is ready, e.g. an alarm sound or flashing
+        lights. Leave empty to use the actions above for "probe done" too.
+      default: []
+      selector:
+        action: {}
+
+mode: queued
+max: 10
+
+triggers:
+  - trigger: event
+    event_type: inkbird_smoker_alert
+    event_data:
+      device_id: !input controller
+
+variables:
+  done_actions: !input done_actions
+  title: "{{ trigger.event.data.title }}"
+  message: "{{ trigger.event.data.message }}"
+  kind: "{{ trigger.event.data.kind }}"
+  probe: "{{ trigger.event.data.probe }}"
+  critical: "{{ trigger.event.data.critical }}"
+
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ kind == 'done' and done_actions | count > 0 }}"
+    then: !input done_actions
+    else: !input alert_actions

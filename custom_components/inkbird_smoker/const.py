@@ -61,7 +61,7 @@ Spare ribs: 121 / 93
 Beef ribs: 121 / 95
 Chicken: 150 / 74
 Tri-tip: 110 / 54"""
-PRESET_NONE = "None"
+PRESET_NONE = "none"  # shown as "None" / "Geen" (translated state)
 
 # --- Tuya datapoints (reverse engineered, see README) -------------------------
 DP_LIVE = "101"  # base64, 27 bytes: probe temps, grill target, fan, CRC16

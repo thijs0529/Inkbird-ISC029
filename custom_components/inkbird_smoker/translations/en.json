@@ -266,7 +266,10 @@
     },
     "select": {
       "preset": {
-        "name": "Preset"
+        "name": "Preset",
+        "state": {
+          "none": "None"
+        }
       },
       "fan_mode": {
         "name": "Fan mode",
@@ -312,6 +315,16 @@
     },
     "last_preset": {
       "message": "Keep at least one preset switched on."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "done": "Probe done",
+      "near_done": "Probe almost done",
+      "stall": "Probe stall start or end",
+      "pit": "Pit off target",
+      "offline": "Controller offline",
+      "cook": "Cook finished"
     }
   }
 }

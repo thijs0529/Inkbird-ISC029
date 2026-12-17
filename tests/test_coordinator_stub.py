@@ -213,6 +213,14 @@ def _alerts_module():
     sys.modules["homeassistant.helpers"].entity_registry = sys.modules[
         "homeassistant.helpers.entity_registry"
     ]
+    dr = sys.modules.setdefault(
+        "homeassistant.helpers.device_registry",
+        types.ModuleType("homeassistant.helpers.device_registry"),
+    )
+    dr.async_get = lambda hass: types.SimpleNamespace(
+        async_get_device=lambda identifiers: types.SimpleNamespace(id="dev1")
+    )
+    sys.modules["homeassistant.helpers"].device_registry = dr
     util = sys.modules.setdefault("homeassistant.util", types.ModuleType("homeassistant.util"))
     util.dt = sys.modules.setdefault(
         "homeassistant.util.dt", types.ModuleType("homeassistant.util.dt")
