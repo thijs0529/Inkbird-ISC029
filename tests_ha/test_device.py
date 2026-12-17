@@ -23,7 +23,7 @@ async def test_device_starts_in_the_chosen_area(hass: HomeAssistant) -> None:
     entry = MockConfigEntry(domain=DOMAIN, data={"model": "isc029bw", CONF_AREA_ID: area.id})
     entry.add_to_hass(hass)
     _place_device(hass, entry, _coordinator())
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, "abc123")})
+    device = dr.async_get(hass).async_get_device_by_identifier((DOMAIN, "abc123"), entry.entry_id)
     assert device is not None and device.area_id == area.id
     assert CONF_AREA_ID not in entry.data  # only once: later moves are the user's
 
@@ -32,7 +32,10 @@ async def test_no_area_no_device_yet(hass: HomeAssistant) -> None:
     entry = MockConfigEntry(domain=DOMAIN, data={"model": "isc029bw"})
     entry.add_to_hass(hass)
     _place_device(hass, entry, _coordinator())
-    assert dr.async_get(hass).async_get_device(identifiers={(DOMAIN, "abc123")}) is None
+    assert (
+        dr.async_get(hass).async_get_device_by_identifier((DOMAIN, "abc123"), entry.entry_id)
+        is None
+    )
 
 
 async def test_device_triggers(hass: HomeAssistant) -> None:

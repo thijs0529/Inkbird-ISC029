@@ -368,9 +368,12 @@ class AlertManager:
         coordinator = getattr(getattr(self, "runtime", None), "coordinator", None)
         if coordinator is None:
             return None
-        device = dr.async_get(self.hass).async_get_device(
-            identifiers={(DOMAIN, coordinator.device_id)}
-        )
+        devices = dr.async_get(self.hass)
+        identifier = (DOMAIN, coordinator.device_id)
+        if hasattr(devices, "async_get_device_by_identifier"):  # HA 2026.12+
+            device = devices.async_get_device_by_identifier(identifier, self.entry.entry_id)
+        else:
+            device = devices.async_get_device(identifiers={identifier})
         return device.id if device else None
 
     # --- sending ----------------------------------------------------------
