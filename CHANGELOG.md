@@ -3,6 +3,11 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.16.1
+- 🔁 **Replacement controller**: *Configure → Reconfigure* with a new controller now also finds
+  its Bluetooth by name and forgets the old unit's saved settings. Entities, history and
+  settings in Home Assistant stay the same.
+
 ## 3.16.0
 - 🌍 **German and French**: setup screens, alerts, Live Activity, device triggers and repair
   notices now also in Deutsch and Français (entity names stay English)

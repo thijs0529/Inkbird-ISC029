@@ -53,6 +53,7 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
+from homeassistant.helpers.storage import Store
 
 from .const import (
     ALERT_KINDS,
@@ -562,14 +563,23 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
                 if self.source == SOURCE_REAUTH
                 else self._get_reconfigure_entry()
             )
-            return self.async_update_reload_and_abort(
-                entry,
-                data_updates={
-                    k: self._data[k]
-                    for k in (CONF_HOST, CONF_DEVICE_ID, CONF_LOCAL_KEY, CONF_PROTOCOL_VERSION)
-                    if k in self._data
-                },
+            updates = {
+                k: self._data[k]
+                for k in (CONF_HOST, CONF_DEVICE_ID, CONF_LOCAL_KEY, CONF_PROTOCOL_VERSION)
+                if k in self._data
+            }
+            new_controller = (
+                CONF_DEVICE_ID in updates
+                and entry.data.get(CONF_DEVICE_ID)
+                and updates[CONF_DEVICE_ID] != entry.data[CONF_DEVICE_ID]
             )
+            if not new_controller:
+                return self.async_update_reload_and_abort(entry, data_updates=updates)
+            # Another controller (e.g. a replacement): same entities and history, but find
+            # its Bluetooth by name again and forget the old unit's settings.
+            await Store(self.hass, 1, f"{DOMAIN}.{entry.entry_id}.settings").async_remove()
+            data = {k: v for k, v in {**entry.data, **updates}.items() if k != CONF_BLE_ADDRESS}
+            return self.async_update_reload_and_abort(entry, data=data)
         if self.unique_id is None:
             await self.async_set_unique_id(self._data[CONF_DEVICE_ID])
             self._abort_if_unique_id_configured(updates={CONF_HOST: self._data.get(CONF_HOST)})
