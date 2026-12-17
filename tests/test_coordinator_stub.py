@@ -522,3 +522,16 @@ def test_live_activity_switch_off_pauses_until_switched_on():
     m.set_live(True)
     update()
     assert m.live_on and calls[-1][2]["title"] == "Brisket"
+
+
+def test_stop_alarm_tells_other_devices():
+    m, _temps, _data, _calls, _update = _live_manager()
+    fired = []
+    m.hass.bus = types.SimpleNamespace(async_fire=lambda ev, data: fired.append(ev))
+    m._on_app_open(None)  # nothing running: opening the app says nothing
+    assert fired == []
+    m.stop_alarms(pressed=True)  # the Stop alarm button always does
+    assert fired == ["inkbird_smoker_alarm_stopped"]
+    m._seen = {"a": asyncio.Event()}
+    m._on_app_open(None)  # a running alarm acknowledged by opening the app
+    assert fired.count("inkbird_smoker_alarm_stopped") == 2

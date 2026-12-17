@@ -45,7 +45,7 @@ async def test_device_triggers(hass: HomeAssistant) -> None:
         config_entry_id=entry.entry_id, identifiers={(DOMAIN, "abc123")}
     )
     triggers = await async_get_triggers(hass, device.id)
-    assert sorted(t["type"] for t in triggers) == sorted(ALERT_KINDS)
+    assert sorted(t["type"] for t in triggers) == sorted([*ALERT_KINDS, "alarm_stopped"])
 
     calls = async_mock_service(hass, "test", "automation")
     assert await async_setup_component(

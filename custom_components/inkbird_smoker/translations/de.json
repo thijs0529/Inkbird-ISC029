@@ -199,7 +199,8 @@
       "stall": "Beginn oder Ende des Stalls",
       "pit": "Garraum weicht vom Ziel ab",
       "offline": "Controller offline",
-      "cook": "Grillen beendet"
+      "cook": "Grillen beendet",
+      "alarm_stopped": "Alarm „Fühler fertig“ gestoppt"
     }
   },
   "entity": {

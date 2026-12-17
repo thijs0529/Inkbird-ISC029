@@ -282,14 +282,16 @@ Alert texts and setup screens follow the language of Home Assistant: English, Du
 switched on do (nothing while *Alerts* is off):
 
 - 🧩 **Device triggers**: *Automation → Add trigger → Device → your Inkbird* →
-  *Probe done*, *Probe almost done*, *Pit off target*, *Stall*, *Controller offline*, *Cook finished*
+  *Probe done*, *Probe almost done*, *Pit off target*, *Stall*, *Controller offline*, *Cook finished*,
+  *"Probe done" alarm stopped*
 - 📘 **Blueprint** — forward every alert to a speaker, TV, display or lights, with an optional
-  louder action for "probe done":
+  louder action for "probe done" and a *stop* action when you acknowledge it:
 
   [![Import blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fthijs0529%2FInkbird-Smoker-Controller%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Finkbird_smoker%2Fforward_alerts.yaml)
 
 - 📣 **Event** `inkbird_smoker_alert` with `device_id`, `kind` (`done` · `near_done` · `stall` ·
-  `pit` · `offline` · `cook`), `probe`, `title`, `message`, `critical`:
+  `pit` · `offline` · `cook`), `probe`, `title`, `message`, `critical` — and
+  `inkbird_smoker_alarm_stopped` when the "probe done" alarm is acknowledged or stopped:
 
 ```yaml
 automation:

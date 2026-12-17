@@ -93,3 +93,4 @@ ACTION_SEEN_PREFIX = "INKBIRD_SEEN_"
 
 EVENT_COOK_FINISHED = "inkbird_smoker_cook_finished"
 EVENT_ALERT = f"{DOMAIN}_alert"  # fired for every alert that is sent
+EVENT_ALARM_STOPPED = f"{DOMAIN}_alarm_stopped"  # "probe done" alarm acknowledged / stopped

@@ -38,6 +38,15 @@ blueprint:
       default: []
       selector:
         action: {}
+    stop_actions:
+      name: Actions when the alarm is stopped (optional)
+      description: >-
+        Runs when "probe done" is acknowledged: Seen on the phone, the HA app opened, or the
+        Stop alarm button. Use it to silence what the actions above started, e.g. dismiss a
+        message on a display or stop a speaker.
+      default: []
+      selector:
+        action: {}
 
 mode: queued
 max: 10
@@ -47,6 +56,12 @@ triggers:
     event_type: inkbird_smoker_alert
     event_data:
       device_id: !input controller
+    id: alert
+  - trigger: event
+    event_type: inkbird_smoker_alarm_stopped
+    event_data:
+      device_id: !input controller
+    id: stopped
 
 variables:
   done_actions: !input done_actions
@@ -57,8 +72,13 @@ variables:
   critical: "{{ trigger.event.data.critical }}"
 
 actions:
-  - if:
-      - condition: template
-        value_template: "{{ kind == 'done' and done_actions | count > 0 }}"
-    then: !input done_actions
-    else: !input alert_actions
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: stopped
+        sequence: !input stop_actions
+      - conditions:
+          - condition: template
+            value_template: "{{ kind == 'done' and done_actions | count > 0 }}"
+        sequence: !input done_actions
+    default: !input alert_actions

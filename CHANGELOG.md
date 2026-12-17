@@ -3,6 +3,12 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.17.0
+- 🔕 **Stop the alarm everywhere**: acknowledging "probe done" (Seen, opening the HA app, the
+  *Stop alarm* button) now fires `inkbird_smoker_alarm_stopped`, a new device trigger
+  *"Probe done" alarm stopped* and a *stop* action in the blueprint, so a display, speaker or
+  lights you alerted can stop too
+
 ## 3.16.2
 - 🔁 After switching to a replacement controller, Home Assistant no longer offers it again under
   *Discovered*: the integration remembers the new Bluetooth address it found

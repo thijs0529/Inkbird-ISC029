@@ -199,7 +199,8 @@
       "stall": "Début ou fin du stall",
       "pit": "Enceinte hors consigne",
       "offline": "Contrôleur hors ligne",
-      "cook": "Cuisson terminée"
+      "cook": "Cuisson terminée",
+      "alarm_stopped": "Alarme « sonde prête » arrêtée"
     }
   },
   "entity": {

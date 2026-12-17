@@ -199,7 +199,8 @@
       "stall": "Stall begin of einde",
       "pit": "Grill wijkt af van doel",
       "offline": "Controller offline",
-      "cook": "Cook klaar"
+      "cook": "Cook klaar",
+      "alarm_stopped": "Alarm \"probe klaar\" gestopt"
     }
   },
   "entity": {

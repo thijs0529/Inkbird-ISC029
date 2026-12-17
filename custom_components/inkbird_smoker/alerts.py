@@ -36,6 +36,7 @@ from .const import (
     DEFAULT_PIT_DEVIATION,
     DEFAULT_PIT_DEVIATION_MINUTES,
     DOMAIN,
+    EVENT_ALARM_STOPPED,
     EVENT_ALERT,
     EVENT_COOK_FINISHED,
     MEAT_PROBES,
@@ -144,25 +145,41 @@ class AlertManager:
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
-        self.stop_alarms()
+        self._silence()
 
     @callback
-    def stop_alarms(self) -> None:
-        """Acknowledge every running done-alarm."""
+    def _silence(self) -> bool:
+        """End every running done-alarm here; True if one was running."""
+        running = bool(self._seen)
         for ev in self._seen.values():
             ev.set()
+        return running
+
+    @callback
+    def stop_alarms(self, *, pressed: bool = False) -> None:
+        """Acknowledge the done-alarm (Seen, app opened, Stop alarm button).
+
+        Fires `inkbird_smoker_alarm_stopped`, so other devices that were alerted (a display,
+        a speaker) can stop as well: always for the Stop alarm button, otherwise only when
+        an alarm was actually running.
+        """
+        if self._silence() or pressed:
+            self.hass.bus.async_fire(
+                EVENT_ALARM_STOPPED,
+                {"entry_id": self.entry.entry_id, "device_id": self._device_id()},
+            )
 
     @callback
     def alerts_toggled(self, enabled: bool) -> None:
         if not enabled:
-            self.stop_alarms()
+            self.stop_alarms(pressed=True)
             self.hass.async_create_task(self._live_clear())
 
     # --- events -----------------------------------------------------------
     @callback
     def _on_action(self, event: Event) -> None:
-        if (ev := self._seen.get(str(event.data.get("action")))) is not None:
-            ev.set()
+        if str(event.data.get("action")) in self._seen:
+            self.stop_alarms()
             self._end_live_cook()
 
     @callback
@@ -366,7 +383,7 @@ class AlertManager:
     def _device_id(self) -> str | None:
         """The HA device, so device triggers and blueprints can pick this controller."""
         coordinator = getattr(getattr(self, "runtime", None), "coordinator", None)
-        if coordinator is None:
+        if getattr(coordinator, "device_id", None) is None:
             return None
         devices = dr.async_get(self.hass)
         identifier = (DOMAIN, coordinator.device_id)

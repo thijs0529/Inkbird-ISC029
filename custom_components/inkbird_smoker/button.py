@@ -32,4 +32,4 @@ class StopAlarmButton(InkbirdEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         if self.runtime.alerts:
-            self.runtime.alerts.stop_alarms()
+            self.runtime.alerts.stop_alarms(pressed=True)
