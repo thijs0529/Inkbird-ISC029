@@ -26,6 +26,7 @@ async def async_setup_entry(
         AlertsSwitch(rt),
         PitMonitoringSwitch(rt),
         LiveActivitySwitch(rt),
+        StopWhenDoneSwitch(rt),
     ]
     if not rt.coordinator.has_fan_mode:
         # models without a fixed fan speed: automatic regulation on/off

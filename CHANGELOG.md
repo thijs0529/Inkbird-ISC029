@@ -3,6 +3,9 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.18.2
+- 🐛 The new **Regulation off when done** switch from 3.18.0 was not added to the device
+
 ## 3.18.1
 - 🔎 Setting up / reconfiguring via the Smart Life / Tuya account: Inkbird controllers are listed
   first (🔥) and picked automatically when there is only one. When the account holds no Inkbird
