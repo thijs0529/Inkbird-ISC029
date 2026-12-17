@@ -298,6 +298,10 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
         self.data.fan_on = settings.fan_on
         if settings.grill_target_f is not None:
             self.data.grill_target_f = settings.grill_target_f
+        if self.model.device_alarms:
+            self.data.device_alarms_c = [
+                None if f is None else (f - 32) / 1.8 for f in settings.alarms_f
+            ]
 
     # --- writing ----------------------------------------------------------
     async def async_write_settings(
@@ -328,6 +332,11 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
 
     async def async_write_device_alarm(self, index: int, celsius: float | None) -> None:
         """Probe alarm stored in the controller itself (it beeps). index = meat probe 0-based."""
+        if self.model.family == FAMILY_TUYA_FRAMES:
+            await self._write_tuya_frames(
+                alarms_f10={index: None if celsius is None else c_to_f10(celsius)}
+            )
+            return
         if self.model.family == FAMILY_FFF3:
             frame = frames.encode_027_targets(self._base("fff3"), alarms_c={index: celsius})
         elif self.model.family == FAMILY_ISC007 and self._wifi_ready:
@@ -429,7 +438,11 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
         self._ble_frame(short, frame)
 
     async def _write_tuya_frames(
-        self, *, fan_on: bool | None = None, grill_target_f10: int | None = None
+        self,
+        *,
+        fan_on: bool | None = None,
+        grill_target_f10: int | None = None,
+        alarms_f10: dict[int, int | None] | None = None,
     ) -> None:
         """ISC-029BW / ISC-028BW: send the last settings frame back with fields changed."""
         base = self.data.settings_raw
@@ -440,7 +453,9 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
                 translation_domain=DOMAIN,
                 translation_key="no_settings_wifi" if self._wifi_ready else "no_settings",
             )
-        frame = encode_settings(base, fan_on=fan_on, grill_target_f10=grill_target_f10)
+        frame = encode_settings(
+            base, fan_on=fan_on, grill_target_f10=grill_target_f10, alarms_f10=alarms_f10
+        )
         if self._wifi and self._wifi.available:
             self._wifi.send_dps({DP_SETTINGS: base64.b64encode(frame).decode()})
         elif self._ble.connected:

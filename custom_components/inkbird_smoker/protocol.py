@@ -20,6 +20,10 @@ Over Bluetooth the same frames arrive as notifications on service FFF0:
 DP 102 (121 bytes, settings) - this frame is also used to WRITE settings:
     0      uint8      fan switch (1 = on, 0 = off)
     11-12  uint16     grill target temperature (F x 10)
+    13-14  uint16     pit high limit (F x 10, 5900 = off)
+    15-22  4x uint16  probe 1-4 target (F x 10, 5900 = off): the controller beeps and
+                      flashes the probe when it is reached
+    9, 23-26          alarm state (set by the controller when a target is reached)
     119-120 uint16    CRC16/Modbus
     (rest unknown, exposed raw for further reverse engineering)
 """
@@ -75,11 +79,17 @@ class LiveData:
     probe_docked: list[bool | None] = field(default_factory=lambda: [None, None])
 
 
+PROBE_TARGETS = 15  # probe 1-4 targets in the settings frame, uint16 F x 10 each
+TARGET_OFF = 5900
+
+
 @dataclass
 class SettingsData:
     grill_target_f: float | None
     fan_on: bool
     raw: bytes = field(repr=False)
+    # target (F) per meat probe 1-4 stored in the controller (it beeps), None = off
+    alarms_f: list[float | None] = field(default_factory=lambda: [None] * 4)
 
 
 def c_to_f10(celsius: float) -> int:
@@ -87,7 +97,11 @@ def c_to_f10(celsius: float) -> int:
 
 
 def encode_settings(
-    base: bytes, *, fan_on: bool | None = None, grill_target_f10: int | None = None
+    base: bytes,
+    *,
+    fan_on: bool | None = None,
+    grill_target_f10: int | None = None,
+    alarms_f10: dict[int, int | None] | None = None,
 ) -> bytes:
     """Return a copy of a settings frame with the given fields changed and a fresh CRC."""
     if len(base) != SETTINGS_LEN:
@@ -97,6 +111,10 @@ def encode_settings(
         frame[0] = 1 if fan_on else 0
     if grill_target_f10 is not None:
         struct.pack_into("<H", frame, 11, grill_target_f10)
+    for index, value in (alarms_f10 or {}).items():  # index = meat probe 0-3
+        struct.pack_into(
+            "<H", frame, PROBE_TARGETS + 2 * index, TARGET_OFF if value is None else value
+        )
     struct.pack_into("<H", frame, SETTINGS_LEN - 2, crc16_modbus(bytes(frame[:-2])))
     return bytes(frame)
 
@@ -136,4 +154,10 @@ def decode_settings_bytes(frame: bytes | None) -> SettingsData | None:
     if not frame or len(frame) != SETTINGS_LEN or not _crc_ok(frame):
         return None
     target = struct.unpack_from("<H", frame, 11)[0]
-    return SettingsData(grill_target_f=_temp(target), fan_on=frame[0] == 1, raw=frame)
+    alarms: list[float | None] = []
+    for index in range(4):
+        raw = struct.unpack_from("<H", frame, PROBE_TARGETS + 2 * index)[0]
+        alarms.append(None if raw >= TARGET_OFF else _temp(raw))
+    return SettingsData(
+        grill_target_f=_temp(target), fan_on=frame[0] == 1, raw=frame, alarms_f=alarms
+    )

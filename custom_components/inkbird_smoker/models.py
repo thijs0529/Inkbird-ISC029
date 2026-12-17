@@ -58,6 +58,7 @@ MODELS: dict[str, Model] = {
         ble_names=("ISC-029",),
         tuya_names=("029",),
         note="Bluetooth + Wi-Fi, 2 wired + 2 wireless meat probes. Tested.",
+        device_alarms=True,  # probe targets in the settings frame: the controller beeps
     ),
     "isc028bw": Model(
         key="isc028bw",

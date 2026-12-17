@@ -171,10 +171,12 @@ def test_029_still_uses_its_frames():
     )
     c._ble_frame("fff2", live)
     assert c.data.probe_battery == [100, 100] and c.data.probe_docked == [True, True]
+    # probe target in the controller: stored in the settings frame (needs one first)
     try:
         asyncio.run(c.async_write_device_alarm(0, 70))
+        raise AssertionError("should need a settings frame")
     except co.HomeAssistantError as err:
-        assert "no probe alarms" in str(err)
+        assert "no_settings" in str(err)
 
 
 def test_027_anti_overshoot_steers_pit_target(monkeypatch):
