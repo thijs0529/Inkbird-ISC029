@@ -733,6 +733,22 @@ Download the diagnostics (**Settings → Devices & services → Inkbird Smoker C
 
 ---
 
+## 🏅 Quality
+
+Checked against the [Home Assistant integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/):
+
+| | |
+|---|---|
+| ✅ Setup in the UI | Config flow, Bluetooth discovery, Smart Life QR login, area during setup |
+| ✅ Keeps working | Re-authentication, reconfigure (new IP / key / controller), config migrations |
+| ✅ Entities | Unique IDs, translated names and states, icons per state, unavailable when offline |
+| ✅ Automations | Device triggers, blueprint, events |
+| ✅ Support | Diagnostics download with secrets removed, issue templates |
+| ✅ Languages | English and Dutch |
+| ✅ Tested | Unit tests + tests against a real Home Assistant on every change, hassfest, HACS check, lint |
+| ✅ Releases | Automatic from the changelog, semantic versions |
+| 🔜 Not yet | Repair notices in *Settings → Repairs*, more languages, real-hardware confirmation for 028/027/007 |
+
 ## 🗺️ Roadmap
 
 - [ ] ISC-029BW: probe alarm in the controller (find where the app stores it)
