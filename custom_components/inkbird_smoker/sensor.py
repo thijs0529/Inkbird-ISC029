@@ -29,6 +29,8 @@ from .entity import InkbirdEntity
 from .overshoot import PHASES
 from .protocol import _b64
 
+PARALLEL_UPDATES = 0  # data comes from the coordinator
+
 
 async def async_setup_entry(
     hass: HomeAssistant,

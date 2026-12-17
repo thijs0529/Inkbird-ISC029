@@ -210,5 +210,11 @@
         }
       }
     }
+  },
+  "issues": {
+    "no_settings": {
+      "title": "{name}: geen instellingen van de controller",
+      "description": "De controller stuurt temperaturen, maar al 10 minuten geen instellingen. Daardoor kunnen het grilldoel en *Automatisch bijregelen* niet worden aangepast (ze staan op niet beschikbaar).\n\n- Verander het grilldoel één keer op de controller of in de Inkbird / Smart Life-app; dan stuurt hij zijn instellingen.\n- Alleen Bluetooth? Verbind hem één keer via Wi-Fi (*Configureren → Opnieuw configureren*).\n- Nog steeds niets? Haal de stekker 10 seconden uit de controller.\n\nDeze melding verdwijnt vanzelf zodra de instellingen binnen zijn."
+    }
   }
 }

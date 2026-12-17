@@ -17,6 +17,7 @@ from .const import CONF_AREA_ID, DEFAULT_PRESETS, DOMAIN, MANUFACTURER, MEAT_PRO
 from .coordinator import InkbirdCoordinator
 from .migrations import migrate
 from .presets import Preset, parse_presets
+from .repairs import Repairs
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -89,6 +90,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: InkbirdConfigEntry) -> b
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await coordinator.async_start()
     runtime.alerts.start()
+    repairs = Repairs(hass, entry)
+    entry.async_on_unload(coordinator.async_add_listener(repairs.update))
+    entry.async_on_unload(repairs.clear)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     return True
 

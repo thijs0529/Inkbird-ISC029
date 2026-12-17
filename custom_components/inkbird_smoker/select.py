@@ -11,6 +11,8 @@ from . import InkbirdConfigEntry, InkbirdRuntime
 from .const import FAN_MODES, MEAT_PROBES, PRESET_NONE
 from .entity import InkbirdEntity
 
+PARALLEL_UPDATES = 1  # one write to the controller at a time
+
 
 async def async_setup_entry(
     hass: HomeAssistant,

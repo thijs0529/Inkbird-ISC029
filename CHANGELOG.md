@@ -3,6 +3,13 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.16.0
+- 🌍 **German and French**: setup screens, alerts, Live Activity, device triggers and repair
+  notices now also in Deutsch and Français (entity names stay English)
+- 🛠️ **Repair notice** under *Settings → Repairs* when an ISC-029BW / ISC-028BW keeps sending
+  temperatures but no settings for 10 minutes, with what to do; it disappears by itself
+- 🔒 Security policy, Dependabot, removal instructions and a quality-scale self-assessment
+
 ## 3.15.1
 - 🔧 Uses Home Assistant's new device lookup (no deprecation warning in the log on HA 2026.12)
 

@@ -326,5 +326,11 @@
       "offline": "Controller offline",
       "cook": "Cook finished"
     }
+  },
+  "issues": {
+    "no_settings": {
+      "title": "{name}: no settings from the controller",
+      "description": "The controller sends temperatures but has not sent its settings for 10 minutes, so the pit target and *Automatic regulation* can't be changed (they show as unavailable).\n\n- Change the pit target once on the controller or in the Inkbird / Smart Life app; that makes it send its settings.\n- Bluetooth only? Connect it to Wi-Fi once (*Configure → Reconfigure*).\n- Still nothing? Unplug the controller for 10 seconds.\n\nThis notice disappears by itself as soon as the settings arrive."
+    }
   }
 }

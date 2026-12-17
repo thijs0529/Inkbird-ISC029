@@ -1,0 +1,220 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "bluetooth_confirm": {
+        "title": "Inkbird {model} trouvé",
+        "description": "Un Inkbird {model} a été trouvé via Bluetooth.\n\n{note}\n\nContinuez pour le configurer."
+      },
+      "cloud": {
+        "title": "Projet Tuya IoT",
+        "description": "Associez le contrôleur dans l'app Smart Life ou Tuya Smart, liez ce compte à un projet cloud Tuya IoT gratuit et saisissez ici ses clés (voir le README). Elles servent une seule fois à lire la clé locale et ne sont pas enregistrées.",
+        "data": {
+          "tuya_region": "Centre de données",
+          "tuya_access_id": "Access ID / Client ID",
+          "tuya_access_secret": "Access Secret / Client Secret"
+        }
+      },
+      "pick": {
+        "title": "Choisissez votre contrôleur",
+        "data": {
+          "device_id": "Contrôleur"
+        }
+      },
+      "manual": {
+        "title": "Connexion Wi-Fi",
+        "description": "Le contrôleur n'a pas été trouvé automatiquement sur votre réseau. Saisissez son **adresse IP** (cherchez dans votre box l'appareil avec cet ID). Si vous vous êtes connecté avec l'app, l'ID de l'appareil et la clé locale sont déjà remplis.",
+        "data": {
+          "host": "Adresse IP",
+          "device_id": "ID de l'appareil",
+          "local_key": "Clé locale",
+          "protocol_version": "Version du protocole Tuya"
+        }
+      },
+      "alerts": {
+        "title": "Alertes",
+        "description": "Choisissez où vont les alertes de cuisson. Le choix des alertes envoyées vient à l'étape suivante. Les apps mobiles reçoivent des alertes critiques quand une sonde est prête (iPhone : même en mode silencieux). L'activité en direct affiche toutes les sondes sur l'écran verrouillé d'un téléphone.",
+        "data": {
+          "notify_targets": "Envoyer les alertes à",
+          "live_activity_target": "Activité en direct / Live Update sur",
+          "repeat_done_alert": "Répéter l'alerte « sonde prête » jusqu'à confirmation (3× toutes les 3 s, puis 30 s de pause)"
+        }
+      },
+      "user": {
+        "title": "Contrôleur de fumoir Inkbird",
+        "description": "Choisissez votre modèle. Si un contrôleur est à portée Bluetooth, il est déjà sélectionné.",
+        "data": {
+          "model": "Modèle",
+          "ble_address": "Appareil Bluetooth"
+        }
+      },
+      "connection": {
+        "title": "Connexion",
+        "description": "Comment Home Assistant doit-il se connecter ?\n\n**Bluetooth** est utilisé automatiquement quand le contrôleur est à portée. **Wi-Fi** le rend joignable partout sur votre réseau et est nécessaire une fois pour modifier la consigne ou la régulation sur l'ISC-029BW / ISC-028BW.",
+        "menu_options": {
+          "qr": "📱 Connexion avec l'app Smart Life (QR code) — recommandé",
+          "cloud": "🔑 Projet développeur Tuya IoT",
+          "manual": "✍️ Manuel : adresse IP, ID de l'appareil, clé locale",
+          "bluetooth_only": "🔵 Bluetooth uniquement"
+        }
+      },
+      "alert_types": {
+        "title": "Types d'alertes",
+        "description": "Choisissez les alertes envoyées. Leur destination se règle dans Destinations des alertes. L'activité en direct n'est pas concernée.",
+        "data": {
+          "alert_kinds": "Envoyer ces alertes"
+        }
+      },
+      "qr": {
+        "title": "Connexion avec l'app Smart Life",
+        "description": "Ouvrez l'app **Smart Life** ou **Tuya Smart** où le contrôleur est associé → **Moi** → ⚙️ **Paramètres** → **Compte et sécurité** → **Code utilisateur**, et saisissez ce code ici.",
+        "data": {
+          "user_code": "Code utilisateur"
+        }
+      },
+      "qr_scan": {
+        "title": "Scannez le QR code",
+        "description": "Dans l'app **Smart Life** / **Tuya Smart**, touchez l'icône de scan (en haut à droite sur **Maison** ou **Moi**), scannez ce code et confirmez la connexion. Appuyez ensuite sur **Valider**.\n\n📱 Home Assistant sur le même téléphone ? Ouvrez cette étape sur un ordinateur ou une tablette pour scanner.\n\nLa connexion sert uniquement à lire l'ID et la clé locale du contrôleur ; rien n'est enregistré."
+      },
+      "reauth_confirm": {
+        "title": "Se reconnecter",
+        "description": "Le contrôleur n'accepte plus sa clé locale, généralement parce qu'il a été réassocié dans l'app. Reconnectez-vous pour récupérer la nouvelle clé ; toutes les entités et tous les réglages sont conservés.",
+        "menu_options": {
+          "qr": "📱 Connexion avec l'app Smart Life (QR code)",
+          "manual": "✍️ Saisir la nouvelle clé locale"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurer",
+        "description": "Nouveau contrôleur, nouvelle adresse IP ou nouvelle clé locale ? Toutes les entités, l'historique et les réglages sont conservés.",
+        "menu_options": {
+          "qr": "📱 Connexion avec l'app Smart Life (QR code)",
+          "cloud": "🔑 Projet développeur Tuya IoT",
+          "manual": "✍️ Manuel : adresse IP, ID de l'appareil, clé locale"
+        }
+      },
+      "area": {
+        "title": "Où se trouve le contrôleur ?",
+        "description": "Choisissez la pièce (p. ex. Jardin). Home Assistant la place devant les ID d'entité, p. ex. `sensor.jardin_inkbird_isc_029bw_pit` — choisissez-la maintenant pour que les ID ne changent pas plus tard. Facultatif.",
+        "data": {
+          "area_id": "Pièce"
+        }
+      }
+    },
+    "error": {
+      "cloud_auth": "Le cloud Tuya a refusé ces clés ou le centre de données est incorrect.",
+      "no_devices": "Aucun contrôleur de fumoir Inkbird trouvé dans ce projet Tuya. Votre compte de l'app est-il lié au projet ?",
+      "cannot_connect": "Connexion impossible. Vérifiez l'adresse IP et que le contrôleur est allumé.",
+      "invalid_auth": "Clé locale ou version de protocole incorrecte.",
+      "unknown": "Erreur inattendue, voir le journal.",
+      "qr_user_code": "Tuya n'a pas accepté ce code utilisateur. Vérifiez-le dans l'app (Moi → Paramètres → Compte et sécurité).",
+      "qr_not_scanned": "Pas encore connecté. Scannez le (nouveau) QR code avec l'app, confirmez, puis appuyez sur Valider.",
+      "no_devices_app": "Aucun contrôleur de fumoir Inkbird trouvé dans ce compte. Est-il associé dans cette app ?"
+    },
+    "abort": {
+      "already_configured": "Ce contrôleur est déjà configuré.",
+      "not_supported": "Cet appareil Bluetooth n'est pas un contrôleur de fumoir Inkbird pris en charge.",
+      "reauth_successful": "Reconnecté, le contrôleur est connecté.",
+      "reconfigure_successful": "Mis à jour, le contrôleur est connecté.",
+      "no_wifi_model": "Ce modèle est connecté uniquement en Bluetooth ; il n'y a rien à reconfigurer."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Contrôleur de fumoir Inkbird",
+        "menu_options": {
+          "alerts": "Destinations des alertes",
+          "alert_types": "Types d'alertes",
+          "thresholds": "Seuils d'alerte",
+          "presets": "Préréglages de cuisson"
+        }
+      },
+      "alerts": {
+        "title": "Alertes",
+        "data": {
+          "notify_targets": "Envoyer les alertes à",
+          "live_activity_target": "Activité en direct / Live Update sur",
+          "repeat_done_alert": "Répéter l'alerte « sonde prête » jusqu'à confirmation (3× toutes les 3 s, puis 30 s de pause)"
+        }
+      },
+      "thresholds": {
+        "title": "Seuils d'alerte",
+        "data": {
+          "near_done_offset": "Alerte « presque prête » ce nombre de degrés avant la cible",
+          "pit_deviation": "Alerter quand l'enceinte s'écarte autant de la consigne",
+          "pit_deviation_minutes": "... pendant au moins",
+          "offline_minutes": "Alerter quand le contrôleur est hors ligne depuis"
+        }
+      },
+      "presets": {
+        "title": "Préréglages de cuisson",
+        "description": "Un préréglage par ligne sous la forme **Nom : enceinte / cœur** en °C, par exemple `Brisket cuit: 130 / 95`.",
+        "data": {
+          "presets": "Préréglages"
+        }
+      },
+      "alert_types": {
+        "title": "Types d'alertes",
+        "description": "Choisissez les alertes envoyées. Leur destination se règle dans Destinations des alertes. L'activité en direct n'est pas concernée.",
+        "data": {
+          "alert_kinds": "Envoyer ces alertes"
+        }
+      }
+    },
+    "error": {
+      "no_presets": "Aucune ligne valide trouvée. Utilisez le format Nom : enceinte / cœur."
+    }
+  },
+  "selector": {
+    "alert_kinds": {
+      "options": {
+        "done": "🔔 Sonde prête (critique, se répète jusqu'à « Vu »)",
+        "near_done": "⏳ Sonde presque prête (avec heure prévue)",
+        "stall": "🧱 Début et fin du stall",
+        "pit": "🌡️ Enceinte hors consigne",
+        "offline": "📡 Contrôleur hors ligne",
+        "cook": "📒 Cuisson terminée (résumé)"
+      }
+    }
+  },
+  "exceptions": {
+    "no_settings": {
+      "message": "Le contrôleur n'a pas encore envoyé ses réglages. En Bluetooth seul, ce modèle a d'abord besoin d'une connexion Wi-Fi — réessayez dans un instant."
+    },
+    "no_settings_wifi": {
+      "message": "Le contrôleur est connecté en Wi-Fi mais n'a pas encore envoyé ses réglages. Modifiez une fois la consigne sur le contrôleur ou dans l'app Inkbird / Smart Life, puis réessayez."
+    },
+    "invalid_preset": {
+      "message": "Écrivez un préréglage sous la forme « Nom : enceinte / cœur » en °C, p. ex. « Brisket: 120 / 95 »."
+    },
+    "last_preset": {
+      "message": "Gardez au moins un préréglage activé."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "done": "Sonde prête",
+      "near_done": "Sonde presque prête",
+      "stall": "Début ou fin du stall",
+      "pit": "Enceinte hors consigne",
+      "offline": "Contrôleur hors ligne",
+      "cook": "Cuisson terminée"
+    }
+  },
+  "entity": {
+    "select": {
+      "preset": {
+        "state": {
+          "none": "Aucun"
+        }
+      }
+    }
+  },
+  "issues": {
+    "no_settings": {
+      "title": "{name} : aucun réglage du contrôleur",
+      "description": "Le contrôleur envoie les températures mais aucun réglage depuis 10 minutes : la consigne et la *régulation automatique* ne peuvent donc pas être modifiées (elles sont indisponibles).\n\n- Modifiez une fois la consigne sur le contrôleur ou dans l'app Inkbird / Smart Life ; il enverra alors ses réglages.\n- Bluetooth uniquement ? Connectez-le une fois en Wi-Fi (*Configurer → Reconfigurer*).\n- Toujours rien ? Débranchez le contrôleur 10 secondes.\n\nCet avis disparaît tout seul dès que les réglages arrivent."
+    }
+  }
+}

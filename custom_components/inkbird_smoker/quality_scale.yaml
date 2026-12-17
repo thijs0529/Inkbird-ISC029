@@ -1,0 +1,84 @@
+# Home Assistant integration quality scale — honest self-assessment.
+# https://developers.home-assistant.io/docs/core/integration-quality-scale/
+rules:
+  # Bronze
+  action-setup:
+    status: exempt
+    comment: No custom actions; everything is an entity.
+  appropriate-polling: done
+  brands: done
+  common-modules: done
+  config-flow: done
+  config-flow-test-coverage:
+    status: todo
+    comment: Bluetooth-only, area and duplicate paths are tested; QR / cloud / manual Wi-Fi paths not yet.
+  dependency-transparency: done
+  docs-actions:
+    status: exempt
+    comment: No custom actions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  entity-event-setup: done
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup:
+    status: exempt
+    comment: >-
+      A smoker controller is usually off between cooks. Setup always succeeds; it connects
+      over Bluetooth / Wi-Fi in the background and entities are unavailable until it answers.
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions: done
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable: done
+  parallel-updates: done
+  reauthentication-flow: done
+  test-coverage:
+    status: todo
+    comment: Protocol, alerts and flows are tested; platforms are not yet fully covered.
+
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery: done
+  discovery-update-info:
+    status: exempt
+    comment: Bluetooth address doesn't change; the Wi-Fi IP is found again by the LAN scan.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices:
+    status: exempt
+    comment: One config entry is one controller.
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default: done
+  entity-translations: done
+  exception-translations: done
+  icon-translations: done
+  reconfiguration-flow: done
+  repair-issues: done
+  stale-devices:
+    status: exempt
+    comment: One config entry is one controller.
+
+  # Platinum
+  async-dependency:
+    status: todo
+    comment: tinytuya is synchronous and runs in an executor thread.
+  inject-websession:
+    status: exempt
+    comment: No HTTP sessions; local Tuya socket and Bluetooth only.
+  strict-typing: todo

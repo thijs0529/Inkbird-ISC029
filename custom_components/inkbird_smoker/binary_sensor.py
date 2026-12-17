@@ -18,6 +18,8 @@ from . import InkbirdConfigEntry, InkbirdRuntime
 from .const import MEAT_PROBES
 from .entity import InkbirdEntity
 
+PARALLEL_UPDATES = 0  # data comes from the coordinator
+
 
 async def async_setup_entry(
     hass: HomeAssistant,

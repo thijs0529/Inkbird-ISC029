@@ -135,6 +135,14 @@ sensor not being `cooking`.
 
 ---
 
+### 🗑️ Removing
+
+1. **Settings → Devices & services → Inkbird Smoker Controller → ⋮ → Delete**
+2. **HACS → Inkbird Smoker Controller → ⋮ → Remove**, then restart Home Assistant
+3. Remove the example dashboard and any automations / blueprints you made with it
+
+The controller keeps working with the Inkbird / Smart Life app; nothing on it is changed.
+
 ## 🔌 Connecting your model
 
 <details>
@@ -268,7 +276,7 @@ choose *Automatic* to let the Inkbird regulate again. 🧪 Untested.
 | 📣 Every alert | Device trigger, blueprint and event `inkbird_smoker_alert` for your own automations |
 
 Both are asked during setup and can be changed under **Configure → Alert targets / Alert types**.
-Alert texts follow the language of Home Assistant (English and Dutch for now).
+Alert texts and setup screens follow the language of Home Assistant: English, Dutch, German or French.
 
 **Your own automations** — every alert can start an automation, and only the alert types you
 switched on do (nothing while *Alerts* is off):
@@ -519,7 +527,7 @@ choose *Automatic* to let the Inkbird regulate again. 🧪 Untested.
 | 📣 Every alert | Device trigger, blueprint and event `inkbird_smoker_alert` for your own automations |
 
 Both are asked during setup and can be changed under **Configure → Alert targets / Alert types**.
-Alert texts follow the language of Home Assistant (English and Dutch for now).
+Alert texts and setup screens follow the language of Home Assistant: English, Dutch, German or French.
 
 **Forward alerts anywhere** — every alert also fires the event `inkbird_smoker_alert`
 (`kind`: `done` · `near_done` · `stall` · `pit` · `offline` · `cook`, plus `probe`, `title`,
@@ -743,11 +751,11 @@ Checked against the [Home Assistant integration quality scale](https://developer
 | ✅ Keeps working | Re-authentication, reconfigure (new IP / key / controller), config migrations |
 | ✅ Entities | Unique IDs, translated names and states, icons per state, unavailable when offline |
 | ✅ Automations | Device triggers, blueprint, events |
-| ✅ Support | Diagnostics download with secrets removed, issue templates |
-| ✅ Languages | English and Dutch |
-| ✅ Tested | Unit tests + tests against a real Home Assistant on every change, hassfest, HACS check, lint |
+| ✅ Support | Diagnostics with secrets removed, repair notices, issue templates, security policy |
+| ✅ Languages | English, Dutch, German, French |
+| ✅ Tested | Unit tests + tests against a real Home Assistant on every change, hassfest, HACS check, lint, Dependabot |
 | ✅ Releases | Automatic from the changelog, semantic versions |
-| 🔜 Not yet | Repair notices in *Settings → Repairs*, more languages, real-hardware confirmation for 028/027/007 |
+| 🔜 Not yet | Async Tuya library, strict typing, real-hardware confirmation for 028/027/007 — see [`quality_scale.yaml`](custom_components/inkbird_smoker/quality_scale.yaml) |
 
 ## 🗺️ Roadmap
 

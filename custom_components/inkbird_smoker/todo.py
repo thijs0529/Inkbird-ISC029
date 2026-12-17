@@ -17,6 +17,8 @@ from .const import DEFAULT_PRESETS, DOMAIN, OPT_PRESETS
 from .entity import InkbirdEntity
 from .presets import is_valid, join_lines, parse_presets, preset_lines
 
+PARALLEL_UPDATES = 0  # data comes from the coordinator
+
 
 async def async_setup_entry(
     hass: HomeAssistant,

@@ -13,6 +13,8 @@ from . import InkbirdConfigEntry, InkbirdRuntime
 from .const import ALERT_KINDS, OPT_ALERT_KINDS
 from .entity import InkbirdEntity
 
+PARALLEL_UPDATES = 1  # one write to the controller at a time
+
 
 async def async_setup_entry(
     hass: HomeAssistant,

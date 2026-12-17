@@ -1,0 +1,220 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "bluetooth_confirm": {
+        "title": "Inkbird {model} gefunden",
+        "description": "Ein Inkbird {model} wurde über Bluetooth gefunden.\n\n{note}\n\nWeiter, um ihn einzurichten."
+      },
+      "cloud": {
+        "title": "Tuya-IoT-Projekt",
+        "description": "Kopple den Controller in der Smart-Life- oder Tuya-Smart-App, verknüpfe dieses App-Konto mit einem kostenlosen Tuya-IoT-Cloudprojekt und gib hier dessen Schlüssel ein (siehe README). Sie werden einmalig zum Auslesen des Local Keys verwendet und nicht gespeichert.",
+        "data": {
+          "tuya_region": "Rechenzentrum",
+          "tuya_access_id": "Access ID / Client ID",
+          "tuya_access_secret": "Access Secret / Client Secret"
+        }
+      },
+      "pick": {
+        "title": "Wähle deinen Controller",
+        "data": {
+          "device_id": "Controller"
+        }
+      },
+      "manual": {
+        "title": "WLAN-Verbindung",
+        "description": "Der Controller wurde in deinem Netzwerk nicht automatisch gefunden. Gib seine **IP-Adresse** ein (schau in deinem Router nach dem Gerät mit dieser Geräte-ID). Wenn du dich mit der App angemeldet hast, sind Geräte-ID und Local Key bereits ausgefüllt.",
+        "data": {
+          "host": "IP-Adresse",
+          "device_id": "Geräte-ID",
+          "local_key": "Local Key",
+          "protocol_version": "Tuya-Protokollversion"
+        }
+      },
+      "alerts": {
+        "title": "Benachrichtigungen",
+        "description": "Wähle, wohin Grill-Benachrichtigungen gehen. Welche gesendet werden, folgt im nächsten Schritt. Mobile Apps bekommen kritische Benachrichtigungen, wenn ein Fühler fertig ist (iPhone: auch im Stumm-Modus). Die Live-Aktivität zeigt alle Fühler auf dem Sperrbildschirm eines Telefons.",
+        "data": {
+          "notify_targets": "Benachrichtigungen senden an",
+          "live_activity_target": "Live-Aktivität / Live Update auf",
+          "repeat_done_alert": "Die Meldung „Fühler fertig“ wiederholen, bis sie bestätigt wird (3× alle 3 s, dann 30 s Pause)"
+        }
+      },
+      "user": {
+        "title": "Inkbird Smoker-Controller",
+        "description": "Wähle dein Modell. Ist ein Controller in Bluetooth-Reichweite, ist er bereits ausgewählt.",
+        "data": {
+          "model": "Modell",
+          "ble_address": "Bluetooth-Gerät"
+        }
+      },
+      "connection": {
+        "title": "Verbindung",
+        "description": "Wie soll sich Home Assistant verbinden?\n\n**Bluetooth** wird automatisch genutzt, wenn der Controller in Reichweite ist. **WLAN** hält ihn überall in deinem Netzwerk erreichbar und wird beim ISC-029BW / ISC-028BW einmal benötigt, um Garraum-Ziel oder Regelung zu ändern.",
+        "menu_options": {
+          "qr": "📱 Anmeldung mit der Smart-Life-App (QR-Code) — empfohlen",
+          "cloud": "🔑 Tuya-IoT-Entwicklerprojekt",
+          "manual": "✍️ Manuell: IP-Adresse, Geräte-ID, Local Key",
+          "bluetooth_only": "🔵 Nur Bluetooth"
+        }
+      },
+      "alert_types": {
+        "title": "Benachrichtigungsarten",
+        "description": "Wähle, welche Benachrichtigungen gesendet werden. Wohin sie gehen, stellst du unter Benachrichtigungsziele ein. Die Live-Aktivität ist davon nicht betroffen.",
+        "data": {
+          "alert_kinds": "Diese Benachrichtigungen senden"
+        }
+      },
+      "qr": {
+        "title": "Anmeldung mit der Smart-Life-App",
+        "description": "Öffne die **Smart Life**- oder **Tuya Smart**-App, in der der Controller gekoppelt ist → **Ich** → ⚙️ **Einstellungen** → **Konto und Sicherheit** → **Benutzercode**, und gib diesen Code hier ein.",
+        "data": {
+          "user_code": "Benutzercode"
+        }
+      },
+      "qr_scan": {
+        "title": "QR-Code scannen",
+        "description": "Tippe in der **Smart Life**- / **Tuya Smart**-App auf das Scan-Symbol (oben rechts unter **Zuhause** oder **Ich**), scanne diesen Code und bestätige die Anmeldung. Drücke dann **Absenden**.\n\n📱 Home Assistant auf demselben Telefon? Öffne diesen Schritt auf einem Computer oder Tablet, um ihn zu scannen.\n\nDie Anmeldung dient nur zum Auslesen von Geräte-ID und Local Key; es wird nichts gespeichert."
+      },
+      "reauth_confirm": {
+        "title": "Erneut anmelden",
+        "description": "Der Controller akzeptiert seinen Local Key nicht mehr, meist weil er in der App neu gekoppelt wurde. Melde dich erneut an, um den neuen Schlüssel zu holen; alle Entitäten und Einstellungen bleiben erhalten.",
+        "menu_options": {
+          "qr": "📱 Anmeldung mit der Smart-Life-App (QR-Code)",
+          "manual": "✍️ Neuen Local Key eingeben"
+        }
+      },
+      "reconfigure": {
+        "title": "Neu konfigurieren",
+        "description": "Neuer Controller, neue IP-Adresse oder neuer Local Key? Alle Entitäten, der Verlauf und die Einstellungen bleiben erhalten.",
+        "menu_options": {
+          "qr": "📱 Anmeldung mit der Smart-Life-App (QR-Code)",
+          "cloud": "🔑 Tuya-IoT-Entwicklerprojekt",
+          "manual": "✍️ Manuell: IP-Adresse, Geräte-ID, Local Key"
+        }
+      },
+      "area": {
+        "title": "Wo steht der Controller?",
+        "description": "Wähle den Bereich (z. B. Garten). Home Assistant setzt ihn vor die Entitäts-IDs, z. B. `sensor.garten_inkbird_isc_029bw_pit` — wähle ihn jetzt, dann ändern sich die IDs später nicht. Optional.",
+        "data": {
+          "area_id": "Bereich"
+        }
+      }
+    },
+    "error": {
+      "cloud_auth": "Die Tuya-Cloud hat diese Schlüssel abgelehnt oder das Rechenzentrum ist falsch.",
+      "no_devices": "In diesem Tuya-Projekt wurde kein Inkbird Smoker-Controller gefunden. Ist dein App-Konto mit dem Projekt verknüpft?",
+      "cannot_connect": "Keine Verbindung möglich. Prüfe die IP-Adresse und ob der Controller eingeschaltet ist.",
+      "invalid_auth": "Falscher Local Key oder falsche Protokollversion.",
+      "unknown": "Unerwarteter Fehler, siehe Protokoll.",
+      "qr_user_code": "Tuya hat diesen Benutzercode nicht akzeptiert. Prüfe ihn in der App (Ich → Einstellungen → Konto und Sicherheit).",
+      "qr_not_scanned": "Noch nicht angemeldet. Scanne den (neuen) QR-Code mit der App, bestätige und drücke dann Absenden.",
+      "no_devices_app": "In diesem App-Konto wurde kein Inkbird Smoker-Controller gefunden. Ist er in dieser App gekoppelt?"
+    },
+    "abort": {
+      "already_configured": "Dieser Controller ist bereits eingerichtet.",
+      "not_supported": "Dieses Bluetooth-Gerät ist kein unterstützter Inkbird Smoker-Controller.",
+      "reauth_successful": "Erneut angemeldet, der Controller ist verbunden.",
+      "reconfigure_successful": "Aktualisiert, der Controller ist verbunden.",
+      "no_wifi_model": "Dieses Modell ist nur über Bluetooth verbunden; es gibt nichts neu zu konfigurieren."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Inkbird Smoker-Controller",
+        "menu_options": {
+          "alerts": "Benachrichtigungsziele",
+          "alert_types": "Benachrichtigungsarten",
+          "thresholds": "Schwellenwerte",
+          "presets": "Grill-Voreinstellungen"
+        }
+      },
+      "alerts": {
+        "title": "Benachrichtigungen",
+        "data": {
+          "notify_targets": "Benachrichtigungen senden an",
+          "live_activity_target": "Live-Aktivität / Live Update auf",
+          "repeat_done_alert": "Die Meldung „Fühler fertig“ wiederholen, bis sie bestätigt wird (3× alle 3 s, dann 30 s Pause)"
+        }
+      },
+      "thresholds": {
+        "title": "Schwellenwerte",
+        "data": {
+          "near_done_offset": "„Fast fertig“-Meldung so viele Grad vor dem Ziel",
+          "pit_deviation": "Melden, wenn der Garraum so weit vom Ziel abweicht",
+          "pit_deviation_minutes": "... für mindestens",
+          "offline_minutes": "Melden, wenn der Controller offline ist für"
+        }
+      },
+      "presets": {
+        "title": "Grill-Voreinstellungen",
+        "description": "Eine Voreinstellung pro Zeile als **Name: Garraum / Kern** in °C, zum Beispiel `Brisket fertig: 130 / 95`.",
+        "data": {
+          "presets": "Voreinstellungen"
+        }
+      },
+      "alert_types": {
+        "title": "Benachrichtigungsarten",
+        "description": "Wähle, welche Benachrichtigungen gesendet werden. Wohin sie gehen, stellst du unter Benachrichtigungsziele ein. Die Live-Aktivität ist davon nicht betroffen.",
+        "data": {
+          "alert_kinds": "Diese Benachrichtigungen senden"
+        }
+      }
+    },
+    "error": {
+      "no_presets": "Keine gültige Zeile gefunden. Verwende das Format Name: Garraum / Kern."
+    }
+  },
+  "selector": {
+    "alert_kinds": {
+      "options": {
+        "done": "🔔 Fühler fertig (kritisch, wiederholt sich bis „Gesehen“)",
+        "near_done": "⏳ Fühler fast fertig (mit erwarteter Zeit)",
+        "stall": "🧱 Beginn und Ende des Stalls",
+        "pit": "🌡️ Garraum weicht vom Ziel ab",
+        "offline": "📡 Controller offline",
+        "cook": "📒 Grillen beendet (Zusammenfassung)"
+      }
+    }
+  },
+  "exceptions": {
+    "no_settings": {
+      "message": "Der Controller hat seine Einstellungen noch nicht gesendet. Nur über Bluetooth braucht dieses Modell zuerst einmal eine WLAN-Verbindung — versuche es gleich noch einmal."
+    },
+    "no_settings_wifi": {
+      "message": "Der Controller ist über WLAN verbunden, hat seine Einstellungen aber noch nicht gesendet. Ändere das Garraum-Ziel einmal am Controller oder in der Inkbird- / Smart-Life-App und versuche es dann erneut."
+    },
+    "invalid_preset": {
+      "message": "Schreibe eine Voreinstellung als „Name: Garraum / Kern“ in °C, z. B. „Brisket: 120 / 95“."
+    },
+    "last_preset": {
+      "message": "Lass mindestens eine Voreinstellung eingeschaltet."
+    }
+  },
+  "device_automation": {
+    "trigger_type": {
+      "done": "Fühler fertig",
+      "near_done": "Fühler fast fertig",
+      "stall": "Beginn oder Ende des Stalls",
+      "pit": "Garraum weicht vom Ziel ab",
+      "offline": "Controller offline",
+      "cook": "Grillen beendet"
+    }
+  },
+  "entity": {
+    "select": {
+      "preset": {
+        "state": {
+          "none": "Keine"
+        }
+      }
+    }
+  },
+  "issues": {
+    "no_settings": {
+      "title": "{name}: keine Einstellungen vom Controller",
+      "description": "Der Controller sendet Temperaturen, aber seit 10 Minuten keine Einstellungen. Garraum-Ziel und *Automatische Regelung* lassen sich deshalb nicht ändern (sie sind nicht verfügbar).\n\n- Ändere das Garraum-Ziel einmal am Controller oder in der Inkbird- / Smart-Life-App; dann sendet er seine Einstellungen.\n- Nur Bluetooth? Verbinde ihn einmal über WLAN (*Konfigurieren → Neu konfigurieren*).\n- Immer noch nichts? Trenne den Controller 10 Sekunden vom Strom.\n\nDieser Hinweis verschwindet von selbst, sobald die Einstellungen ankommen."
+    }
+  }
+}

@@ -9,6 +9,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import InkbirdConfigEntry, InkbirdRuntime
 from .entity import InkbirdEntity
 
+PARALLEL_UPDATES = 1  # one write to the controller at a time
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
