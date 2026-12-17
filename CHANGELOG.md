@@ -3,6 +3,12 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.18.1
+- 🔎 Setting up / reconfiguring via the Smart Life / Tuya account: Inkbird controllers are listed
+  first (🔥) and picked automatically when there is only one. When the account holds no Inkbird
+  at all, the step says so and tells you to add the controller in Smart Life first, instead of
+  showing only lamps and gateways.
+
 ## 3.18.0
 - 📟 **ISC-029BW beeps by itself**: probe targets set in Home Assistant (directly or via a preset)
   now also go to the controller, which beeps while the probe is at or above its target. Found

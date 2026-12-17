@@ -99,6 +99,13 @@
         "data": {
           "area_id": "Pièce"
         }
+      },
+      "pick_none": {
+        "title": "Aucun Inkbird trouvé",
+        "description": "Aucun appareil de votre compte Smart Life / Tuya n'est un contrôleur Inkbird. Fermez cette fenêtre, ajoutez d'abord le contrôleur dans l'app **Smart Life** (attendez qu'il soit en ligne) puis relancez la reconfiguration.",
+        "data": {
+          "device_id": "Contrôleur"
+        }
       }
     },
     "error": {

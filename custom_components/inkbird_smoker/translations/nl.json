@@ -99,6 +99,13 @@
         "data": {
           "area_id": "Ruimte"
         }
+      },
+      "pick_none": {
+        "title": "Geen Inkbird gevonden",
+        "description": "Geen van de apparaten in je Smart Life / Tuya-account is een Inkbird-controller. Sluit dit venster, voeg de controller eerst toe in de **Smart Life**-app (wacht tot hij online is) en start Herconfigureren opnieuw. Kies hieronder alleen iets als je zeker weet dat het je controller is.",
+        "data": {
+          "device_id": "Controller"
+        }
       }
     },
     "error": {

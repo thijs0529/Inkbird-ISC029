@@ -99,6 +99,13 @@
         "data": {
           "area_id": "Area"
         }
+      },
+      "pick_none": {
+        "title": "No Inkbird found",
+        "description": "None of the devices in your Smart Life / Tuya account is an Inkbird controller. Close this window, add the controller in the **Smart Life** app first (wait until it is online) and start Reconfigure again. Only pick a device below if you are sure it is your controller.",
+        "data": {
+          "device_id": "Controller"
+        }
       }
     },
     "error": {

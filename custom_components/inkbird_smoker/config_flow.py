@@ -456,22 +456,36 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             dev = next(d for d in self._cloud_devices if d.device_id == user_input[CONF_DEVICE_ID])
             return await self._use_cloud_device(dev)
+        inkbird = [d for d in self._cloud_devices if self._is_inkbird(d)]
+        others = [d for d in self._cloud_devices if not self._is_inkbird(d)]
+        if len(inkbird) == 1:
+            return await self._use_cloud_device(inkbird[0])
+        options = [
+            SelectOptionDict(value=d.device_id, label=f"🔥 {d.name} ({d.device_id})")
+            for d in inkbird
+        ] + [SelectOptionDict(value=d.device_id, label=f"{d.name} ({d.device_id})") for d in others]
         return self.async_show_form(
-            step_id="pick",
+            step_id="pick" if inkbird else "pick_none",
             data_schema=vol.Schema(
                 {
                     vol.Required(CONF_DEVICE_ID): SelectSelector(
-                        SelectSelectorConfig(
-                            options=[
-                                SelectOptionDict(
-                                    value=d.device_id, label=f"{d.name} ({d.device_id})"
-                                )
-                                for d in self._cloud_devices
-                            ]
-                        )
+                        SelectSelectorConfig(options=options)
                     )
                 }
             ),
+        )
+
+    async def async_step_pick_none(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """No Inkbird among the account's devices: same list, with a warning."""
+        return await self.async_step_pick(user_input)
+
+    @staticmethod
+    def _is_inkbird(dev: CloudDevice) -> bool:
+        return bool(
+            model_from_tuya_product(dev.product_id)
+            or model_from_tuya_name(dev.name, dev.product_name)
         )
 
     async def _use_cloud_device(self, dev: CloudDevice) -> ConfigFlowResult:
