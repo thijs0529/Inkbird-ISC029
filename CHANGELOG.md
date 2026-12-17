@@ -3,6 +3,9 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.15.1
+- 🔧 Uses Home Assistant's new device lookup (no deprecation warning in the log on HA 2026.12)
+
 ## 3.15.0
 - 🧩 **Device triggers**: in the automation editor pick *Device → your Inkbird → Probe done*
   (or almost done, pit off target, stall, offline, cook finished). They follow your alert
