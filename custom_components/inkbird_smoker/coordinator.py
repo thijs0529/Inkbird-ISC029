@@ -496,7 +496,24 @@ class InkbirdCoordinator(DataUpdateCoordinator[InkbirdState]):
     @callback
     def _ble_connected(self, connected: bool) -> None:
         self.data.ble_connected = connected
+        if connected:
+            self._remember_ble_address()
         self.async_set_updated_data(self.data)
+
+    @callback
+    def _remember_ble_address(self) -> None:
+        """Found by name (e.g. after a replacement): keep its address, so Bluetooth discovery
+        doesn't offer this controller as a new device."""
+        entry = self.config_entry
+        address = self._ble.address
+        if not address or entry.data.get(CONF_BLE_ADDRESS):
+            return
+        runtime = getattr(entry, "runtime_data", None)
+        if runtime is not None:
+            runtime.skip_reload = True  # only data changes, no need to restart
+        self.hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_BLE_ADDRESS: address}
+        )
 
     @callback
     def _ble_frame(self, short: str, frame: bytes) -> None:

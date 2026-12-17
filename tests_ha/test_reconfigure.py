@@ -58,3 +58,24 @@ async def test_replacement_controller_forgets_old_bluetooth(hass: HomeAssistant)
     assert entry.data["device_id"] == "newdevice" and entry.data["local_key"] == "newkey"
     assert "ble_address" not in entry.data
     assert entry.unique_id == OLD["ble_address"]  # same entry, same entities
+
+
+async def test_replacement_is_not_offered_again_by_bluetooth(hass: HomeAssistant) -> None:
+    """After a replacement the entry keeps its old unique ID; discovery must not offer the
+    new controller's address as a new device."""
+    from types import SimpleNamespace
+
+    new_address = "A4:C1:38:00:00:02"
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=OLD["ble_address"],
+        data={**OLD, "ble_address": new_address},
+    )
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": "bluetooth"},
+        data=SimpleNamespace(name="ISC-029-BW", address=new_address),
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"

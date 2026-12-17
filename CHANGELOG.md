@@ -3,6 +3,10 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org); entity IDs
 and settings are kept across updates (see README → Updates).
 
+## 3.16.2
+- 🔁 After switching to a replacement controller, Home Assistant no longer offers it again under
+  *Discovered*: the integration remembers the new Bluetooth address it found
+
 ## 3.16.1
 - 🔁 **Replacement controller**: *Configure → Reconfigure* with a new controller now also finds
   its Bluetooth by name and forgets the old unit's saved settings. Entities, history and

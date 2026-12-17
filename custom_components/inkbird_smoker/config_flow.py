@@ -243,11 +243,24 @@ class InkbirdConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="not_supported")
         await self.async_set_unique_id(discovery_info.address)
         self._abort_if_unique_id_configured()
+        if self._address_in_use(discovery_info.address):
+            return self.async_abort(reason="already_configured")
         self._data[CONF_BLE_ADDRESS] = discovery_info.address
         self._data[CONF_MODEL] = model.key
         self._title = f"Inkbird {model.name}"
         self.context["title_placeholders"] = {"name": f"{model.name} ({discovery_info.name})"}
         return await self.async_step_bluetooth_confirm()
+
+    def _address_in_use(self, address: str) -> bool:
+        """Already set up under another unique ID, e.g. a replacement controller."""
+        address = address.upper()
+        for entry in self._async_current_entries(include_ignore=False):
+            if (entry.data.get(CONF_BLE_ADDRESS) or "").upper() == address:
+                return True
+            coordinator = getattr(getattr(entry, "runtime_data", None), "coordinator", None)
+            if coordinator is not None and (coordinator.ble_address or "").upper() == address:
+                return True
+        return False
 
     async def async_step_bluetooth_confirm(
         self, user_input: dict[str, Any] | None = None
